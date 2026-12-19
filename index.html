@@ -219,7 +219,7 @@ td.num{font-variant-numeric:tabular-nums}
 }
 /* phones and other touch screens: fingers need ~40px targets, and iOS zooms into any field under 16px */
 @media (max-width:860px),(pointer:coarse){
-  nav.toc a,.vtabs button,.sum-acts a,.sum-acts button,.sum-tabs a,.done-btn,.prog-reset{min-height:40px;display:inline-flex;align-items:center}
+  nav.toc a,.vtabs button,.sum-acts a,.sum-acts button,.sum-tabs a,.done-btn,.prog-reset,.quiz-reset{min-height:40px;display:inline-flex;align-items:center}
   .brand{min-height:40px}
   .ap-spd select{font-size:16px;min-height:40px}
   .ap-dots{gap:22px 6px}
@@ -330,6 +330,8 @@ ol.sum-pts li::before{content:counter(sp);position:absolute;inset-inline-start:0
 .quiz-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1rem;margin-bottom:.6rem}
 .quiz-h h3{margin:0}
 .quiz-h .score{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);margin-inline-start:auto}
+.quiz-reset{border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:999px;padding:.15rem .7rem;cursor:pointer;font-size:.8rem}
+.quiz-reset:hover{border-color:var(--accent)}
 .qq{border-top:1px solid var(--line);padding:.9rem 0 .4rem}
 .qq:first-of-type{border-top:0}
 .qq .qn{font-family:var(--f-mono);font-size:.72rem;color:var(--accent)}
@@ -444,14 +446,14 @@ const L = HE ? {
   vEyebrow:'כל האנימציות', vH1:'אנימציות של packets', vLead:'כל התרחישים מכל הפרקים. בחרו אחד למטה.', thCh:'פרק', thAn:'אנימציה',
   noMatch:'אין תוצאות. נסו מילה אחרת.', indexing:'עדיין מאנדקס את הפרקים…', resAnim:'▶ אנימציה · פרק ', resCh:'פרק ',
   search:'חיפוש נושאים, headers, כלים… (לחצו /)', searchLabel:'חיפוש בקורס', lang:'English', langLabel:'Switch to English', chapters:'פרקים',
-  chapterCard:'פרק ', subject:'נושא ', practice:'תרגול ומבחנים', sums:'סיכומי פרקים', sumBtn:'סיכום הפרק', sumEye:'סיכום · פרק ', sumBig:'הרעיון המרכזי', sumPts:'הנקודות החשובות', sumKeys:'חובה לזכור למבחן', sumFull:'לפרק המלא', sumQuiz:'לבוחן של הפרק', sumPrint:'הדפסה / PDF', sumPrev:'הסיכום הקודם', sumNext:'הסיכום הבא', sumEnd:'סיימתם את הפרק? כל הפרק בשתי דקות קריאה: הרעיון המרכזי, הנקודות החשובות ומה חובה לזכור.', sumAllEye:'סיכומי פרקים', sumAllH:'כל הסיכומים', sumAllLead:'סיכום קצר לכל פרק בשני הקורסים: הרעיון המרכזי, הנקודות החשובות עם קישור לסעיף בפרק, ומה חובה לזכור למבחן. אפשר להדפיס קורס שלם כחוברת חזרה.', sumAll:'כל הקורסים', sumOpen:'לסיכום המלא', course:'קורס', anim1:'אנימציה אחת', animN:' אנימציות', reading:'קריאה', doneOff:'סימון כהושלם', doneOn:'הושלם', progOf:'פרקים הושלמו', progLbl:'התקדמות', progNote:'ההתקדמות נשמרת בדפדפן הזה בלבד.', progReset:'איפוס התקדמות', progSure:'ללחוץ שוב כדי לאפס', doneEnd:'סיימתם את הפרק? סמנו אותו כהושלם כדי לעקוב אחרי ההתקדמות.'
+  chapterCard:'פרק ', subject:'נושא ', practice:'תרגול ומבחנים', sums:'סיכומי פרקים', sumBtn:'סיכום הפרק', sumEye:'סיכום · פרק ', sumBig:'הרעיון המרכזי', sumPts:'הנקודות החשובות', sumKeys:'חובה לזכור למבחן', sumFull:'לפרק המלא', sumQuiz:'לבוחן של הפרק', sumPrint:'הדפסה / PDF', sumPrev:'הסיכום הקודם', sumNext:'הסיכום הבא', sumEnd:'סיימתם את הפרק? כל הפרק בשתי דקות קריאה: הרעיון המרכזי, הנקודות החשובות ומה חובה לזכור.', sumAllEye:'סיכומי פרקים', sumAllH:'כל הסיכומים', sumAllLead:'סיכום קצר לכל פרק בשני הקורסים: הרעיון המרכזי, הנקודות החשובות עם קישור לסעיף בפרק, ומה חובה לזכור למבחן. אפשר להדפיס קורס שלם כחוברת חזרה.', sumAll:'כל הקורסים', sumOpen:'לסיכום המלא', course:'קורס', anim1:'אנימציה אחת', animN:' אנימציות', reading:'קריאה', doneOff:'סימון כהושלם', doneOn:'הושלם', progOf:'פרקים הושלמו', progLbl:'התקדמות', progNote:'ההתקדמות נשמרת בדפדפן הזה בלבד.', progReset:'איפוס התקדמות', progSure:'ללחוץ שוב כדי לאפס', nfEye:'שגיאה 404', nfH1:'הדף לא נמצא', nfLead:'הקישור לא מוביל לפרק, לסיכום או לאנימציה שקיימים באתר.', nfHome:'לדף הבית', doneEnd:'סיימתם את הפרק? סמנו אותו כהושלם כדי לעקוב אחרי ההתקדמות.'
 } : {
   intro:'Introduction', allAnim:'All animations', loading:'Loading…', loadingCh:'Loading chapter ', loadErr:'Could not load this chapter (', loadErr2:'). Refresh the page to try again.',
   animH:'▶ Animations', animP:'Press Play to watch, or step through with ⏮ ⏭. The right panel shows the real header fields at each step.',
   vEyebrow:'All animations', vH1:'Packet animations', vLead:'Every scenario from every chapter. Pick one below.', thCh:'Chapter', thAn:'Animation',
   noMatch:'No matches. Try another term.', indexing:'Still indexing chapters…', resAnim:'▶ ANIMATION · CH ', resCh:'CH ',
   search:'Search topics, headers, tools… (press /)', searchLabel:'Search the course', lang:'עברית', langLabel:'החלפה לעברית', chapters:'Chapters',
-  chapterCard:'CHAPTER ', subject:'SUBJECT ', practice:'Practice quiz', sums:'Chapter summaries', sumBtn:'Chapter summary', sumEye:'Summary · Chapter ', sumBig:'The big idea', sumPts:'Key points', sumKeys:'Must remember for the exam', sumFull:'Read the full chapter', sumQuiz:'Chapter quiz', sumPrint:'Print / PDF', sumPrev:'Previous summary', sumNext:'Next summary', sumEnd:'Finished the chapter? The whole chapter in a two-minute read: the big idea, the key points and what to remember.', sumAllEye:'Chapter summaries', sumAllH:'All summaries', sumAllLead:'A short summary of every chapter in both courses: the big idea, the key points with a link to the section, and what to remember for the exam. Print a whole course as a revision booklet.', sumAll:'All courses', sumOpen:'Open the full summary', course:'Course', anim1:'1 animation', animN:' animations', reading:'reading', doneOff:'Mark as done', doneOn:'Done', progOf:'chapters done', progLbl:'Progress', progNote:'Progress is saved in this browser only.', progReset:'Reset progress', progSure:'Click again to reset', doneEnd:'Finished the chapter? Mark it as done to track your progress.'
+  chapterCard:'CHAPTER ', subject:'SUBJECT ', practice:'Practice quiz', sums:'Chapter summaries', sumBtn:'Chapter summary', sumEye:'Summary · Chapter ', sumBig:'The big idea', sumPts:'Key points', sumKeys:'Must remember for the exam', sumFull:'Read the full chapter', sumQuiz:'Chapter quiz', sumPrint:'Print / PDF', sumPrev:'Previous summary', sumNext:'Next summary', sumEnd:'Finished the chapter? The whole chapter in a two-minute read: the big idea, the key points and what to remember.', sumAllEye:'Chapter summaries', sumAllH:'All summaries', sumAllLead:'A short summary of every chapter in both courses: the big idea, the key points with a link to the section, and what to remember for the exam. Print a whole course as a revision booklet.', sumAll:'All courses', sumOpen:'Open the full summary', course:'Course', anim1:'1 animation', animN:' animations', reading:'reading', doneOff:'Mark as done', doneOn:'Done', progOf:'chapters done', progLbl:'Progress', progNote:'Progress is saved in this browser only.', progReset:'Reset progress', progSure:'Click again to reset', nfEye:'Error 404', nfH1:'Page not found', nfLead:'This link does not point to a chapter, summary or animation on this site.', nfHome:'Go to the home page', doneEnd:'Finished the chapter? Mark it as done to track your progress.'
 };
 const lab = id => id.toUpperCase();
 const courseOf = id => COURSES.find(k => k.subj.some(g => g.ch.includes(id)));
@@ -488,7 +490,7 @@ const Progress = (() => {
   const save = () => { try { localStorage.setItem(PKEY, JSON.stringify([...done])); } catch (e) { /* storage blocked: keep it for this visit only */ } };
   read();
   // another tab changed the progress: pick it up so both tabs agree
-  window.addEventListener('storage', e => { if (e.key === PKEY) { read(); paintRail(); } });
+  window.addEventListener('storage', e => { if (e.key === PKEY) { read(); paintRail(); donePaint(); } });
   return {
     has: id => done.has(id),
     set(id, on){ if (!getCh(id)) return; on ? done.add(id) : done.delete(id); save(); paintRail(); },
@@ -496,6 +498,7 @@ const Progress = (() => {
     clear(){ done.clear(); save(); paintRail(); }
   };
 })();
+let donePaint = () => {}; // repaints the open chapter's "done" buttons
 function paintRail(){ rail.querySelectorAll('a[data-ch]').forEach(a => a.classList.toggle('done', Progress.has(a.dataset.ch))); }
 paintRail();
 
@@ -507,6 +510,7 @@ async function load(id){
   cache[id] = await r.text(); return cache[id];
 }
 function setOn(key){ rail.querySelectorAll('a').forEach(a => a.classList.toggle('on', a.dataset.ch === key)); }
+let navId = 0;
 function stopPlayer(){ if (player) { player.destroy(); player = null; } }
 
 // ---------- views ----------
@@ -523,7 +527,7 @@ function progFoot(){
   return '<p class="prog-foot">' + esc(L.progNote) + ' <button type="button" class="prog-reset">' + esc(L.progReset) + '</button></p>';
 }
 function courseBlocks(){
-  return COURSES.map(k => '<div class="course" id="course-' + k.key + '"><div class="course-h"><span class="ctag">' + esc(HE ? k.htag : k.tag) + '</span><h2>' + esc(HE ? k.ht : k.t) + (HE ? '' : ' <span class="he" lang="he">' + esc(k.ht) + '</span>') + '</h2><p>' + esc(HE ? k.hd : k.d) + '</p>' + progBar(k) + '</div>' + cardsFor(k) + '</div>').join('');
+  return COURSES.map(k => '<div class="course" id="course-' + k.key + '"><div class="course-h"><span class="ctag">' + esc(HE ? k.htag : k.tag) + '</span><h2>' + esc(HE ? k.ht : k.t) + (HE ? '' : ' <span class="he" lang="he">' + esc(k.ht) + '</span>') + '</h2><p>' + esc(HE ? k.hd : k.d) + '</p>' + (k.key === 'aid' ? '' : progBar(k)) + '</div>' + cardsFor(k) + '</div>').join('');
 }
 function homeEn(){
   const n = Anim.scenarios.length, q = window.Quiz ? Quiz.total() : 0;
@@ -566,14 +570,17 @@ function vidStrip(list, startId){
   const pick = (id) => { stopPlayer(); tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === id)); player = Anim.mount(host, id); };
   list.forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = s.id; b.textContent = aT(s); b.onclick = () => pick(s.id); tabs.appendChild(b); });
   if (list.length < 2) tabs.hidden = true;
-  setTimeout(() => pick(startId && list.some(s => s.id === startId) ? startId : list[0].id));
+  const nav = navId;
+  setTimeout(() => nav === navId && pick(startId && list.some(s => s.id === startId) ? startId : list[0].id));
   return box;
 }
 async function chapter(id, sec){
   stopPlayer(); setOn(id);
-  const c = getCh(id); if (!c) return home();
+  const c = getCh(id); if (!c) return notFound();
+  const nav = navId;
   main.innerHTML = '<div class="wrap loading">' + L.loadingCh + id + '…</div>';
-  let html; try { html = await load(id); } catch (e) { main.innerHTML = '<div class="wrap loading">' + L.loadErr + esc(e.message) + L.loadErr2 + '</div>'; return; }
+  let html; try { html = await load(id); } catch (e) { if (nav !== navId) return; main.innerHTML = '<div class="wrap loading">' + L.loadErr + esc(e.message) + L.loadErr2 + '</div>'; return; }
+  if (nav !== navId) return; // the reader moved on while this chapter loaded
   const w = document.createElement('div'); w.className = 'wrap'; w.innerHTML = html;
   main.innerHTML = ''; main.appendChild(w);
   const list = Anim.byChapter(id);
@@ -627,7 +634,7 @@ function doneHooks(w, id){
   let end = $('.sum-end', w);
   if (!end) { end = document.createElement('div'); end.className = 'sum-end'; end.innerHTML = '<p>' + esc(L.doneEnd) + '</p>'; w.appendChild(end); }
   end.appendChild(mk());
-  paint();
+  paint(); donePaint = paint;
 }
 function tocOf(html){
   const m = {}, nav = html.split('</nav>')[0];
@@ -644,7 +651,9 @@ function sumBody(id, toc, full){
 async function summary(id){
   stopPlayer(); setOn('sum');
   const c = getCh(id); if (!c || !sumOf(id)) { location.hash = '#sum'; return; }
+  const nav = navId;
   let toc = {}; try { toc = tocOf(await load(id)); } catch (e) {}
+  if (nav !== navId) return;
   const i = SUM_ORDER.indexOf(id), pv = SUM_ORDER[i - 1], nx = SUM_ORDER[i + 1];
   const pn = (k, cls, lbl) => k ? '<a class="' + cls + '" href="#sum-' + k + '"><small>' + lbl + ' · ' + lab(k) + '</small>' + esc(cT(getCh(k))) + '</a>' : '';
   const w = document.createElement('div'); w.className = 'wrap';
@@ -666,10 +675,10 @@ async function summaries(course){
    + '<div class="sum-acts"><button type="button" class="sum-print">' + L.sumPrint + '</button></div></header><div class="loading">' + L.loading + '</div>';
   main.innerHTML = ''; main.appendChild(w);
   $('.sum-print', w).onclick = () => window.print();
-  const show = pick ? [pick] : ks;
+  const show = pick ? [pick] : ks, nav = navId;
   const ids = show.flatMap(k => k.subj.flatMap(g => g.ch)).filter(id => SUMS[id]);
   const tocs = {}; await Promise.all(ids.map(async id => { try { tocs[id] = tocOf(await load(id)); } catch (e) { tocs[id] = {}; } }));
-  if (!location.hash.startsWith('#sum')) return;
+  if (nav !== navId) return;
   $('.loading', w).remove();
   show.forEach(k => {
     const h = document.createElement('div'); h.className = 'sum-course'; h.textContent = cT(k); w.appendChild(h);
@@ -680,17 +689,23 @@ async function summaries(course){
     });
   });
 }
+function notFound(){
+  stopPlayer(); setOn(null);
+  main.innerHTML = '<div class="wrap"><header class="top"><div class="eyebrow">' + esc(L.nfEye) + '</div><h1>' + esc(L.nfH1) + '</h1><p class="lead">' + esc(L.nfLead) + '</p><div class="sum-acts"><a class="pri" href="#home">' + esc(L.nfHome) + '</a></div></header></div>';
+  window.scrollTo(0, 0);
+}
 function route(){
+  navId++;
   const h = location.hash.slice(1);
   if (!h || h === 'home') return home();
   if (h === 'videos') return videos();
   if (h === 'quiz' || h.startsWith('quiz-')) return quizPage(h.slice(5));
-  if (h.startsWith('v-')) return videos(h.slice(2));
+  if (h.startsWith('v-')) return Anim.scenarios.some(s => s.id === h.slice(2)) ? videos(h.slice(2)) : notFound();
   if (h === 'sum') return summaries();
   if (h.startsWith('sum-')) { const k = h.slice(4); return COURSES.some(c => c.key === k) ? summaries(k) : summary(k); }
   const m = h.match(/^ch-([nt]?\d\d)(?:--(.+))?$/);
   if (m) return chapter(m[1], m[2]);
-  home();
+  notFound();
 }
 window.addEventListener('hashchange', route);
 // in-chapter anchors (#why) → scroll inside current chapter, keep the route
@@ -721,13 +736,31 @@ async function buildIndex(){
   idxReady = true;
 }
 const idxP = buildIndex();
-function terms(q){ return q.toLowerCase().split(/[^a-z0-9֐-׿.\/-]+/).filter(t => t.length > 1); }
+// A search term is a list of spellings to try. Hebrew glues prefix letters to words (ב, ה, ל, מ, ו, ש, כ),
+// so "בהצפנה" also tries "הצפנה" and "צפנה" is never tried below 3 letters. A 1–2 letter term must start a word,
+// so "אש" does not match inside "ראשון" and "ip" does not match inside "ship".
+const WCH = 'a-z0-9\u0590-\u05FF', reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// The Hebrew pages keep these terms in English, so a Hebrew query for them searches the English word.
+const HE_ALIAS = [[/חומ(?:ת|ות) (?:ה)?אש/g, 'firewall'], [/מניעת שירות/g, 'dos'], [/(?:^|\s)(?:ה)?מתג(?:ים)?(?=\s|$)/g, ' switch'], [/(?:^|\s)(?:ה)?פרוקסי(?=\s|$)/g, ' proxy'], [/(?:^|\s)(?:ה)?עוגי(?:י)?(?:ה|ות)(?=\s|$)/g, ' cookie'], [/(?:^|\s)(?:ה)?שקע(?:ים)?(?=\s|$)/g, ' socket']];
+function terms(q){
+  HE_ALIAS.forEach(([re, en]) => { q = q.replace(re, en); });
+  return q.toLowerCase().split(/[^a-z0-9֐-׿.\/-]+/).filter(t => t.length > 1).map(t => {
+    const v = [t];
+    if (/^[\u0590-\u05FF]+$/.test(t)) { let w = t; while (w.length > 3 && 'בהלמושכ'.includes(w[0]) && v.length < 3) { w = w.slice(1); v.push(w); } }
+    return v.map(x => ({ x, re: new RegExp((x.length <= 2 ? '(?<![' + WCH + '])' : '') + reEsc(x), 'gi') }));
+  });
+}
+function hits(re, s){ re.lastIndex = 0; let c = 0; while (c < 20 && re.exec(s)) c++; return c; }
 function search(q, n){
   const ts = terms(q); if (!ts.length) return [];
   const out = [];
   IDX.forEach(it => {
     let sc = 0, hit = 0;
-    ts.forEach(t => { const inT = it.lt.includes(t); let c = 0, p = it.lx.indexOf(t); while (p !== -1 && c < 20) { c++; p = it.lx.indexOf(t, p + t.length); } if (inT || c) hit++; sc += (inT ? 8 : 0) + Math.min(c, 8); });
+    ts.forEach(vs => {
+      let best = 0;
+      vs.forEach(({ re }, k) => { const inT = hits(re, it.lt) > 0, c = hits(re, it.lx); const v = ((inT ? 8 : 0) + Math.min(c, 8)) * (k ? 0.85 : 1); if (v > best) best = v; });
+      if (best) hit++; sc += best;
+    });
     if (!hit) return;
     sc *= hit / ts.length; if (hit === ts.length) sc *= 1.6; if (it.kind === 'vid') sc *= 0.9;
     out.push({ it, sc });
@@ -735,13 +768,16 @@ function search(q, n){
   out.sort((a, b) => b.sc - a.sc);
   return out.slice(0, n || 12).map(o => o.it);
 }
+// highlight on the raw text, then escape each piece: a later term can never match inside an earlier <mark> or an &amp;
 function snippet(it, q){
-  const ts = terms(q); let p = -1;
-  for (const t of ts) { p = it.lx.indexOf(t); if (p !== -1) break; }
+  const all = terms(q).flat().sort((a, b) => b.x.length - a.x.length);
+  if (!all.length) return esc(it.text.slice(0, 170)) + '…';
+  const any = new RegExp(all.map(t => t.re.source).join('|'), 'gi');
+  const m = any.exec(it.text), p = m ? m.index : 0;
   const s = Math.max(0, p - 60), raw = (s > 0 ? '…' : '') + it.text.slice(s, s + 170) + '…';
-  let h = esc(raw);
-  ts.forEach(t => { h = h.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); });
-  return h;
+  let h = '', last = 0; any.lastIndex = 0;
+  raw.replace(any, (w, ...r) => { const at = r[r.length - 2]; h += esc(raw.slice(last, at)) + '<mark>' + esc(w) + '</mark>'; last = at + w.length; return w; });
+  return h + esc(raw.slice(last));
 }
 const qEl = $('#q'), res = $('#results'); let sel = -1, cur = [];
 function hrefOf(it){ return it.kind === 'vid' ? '#v-' + it.id : '#ch-' + it.ch + '--' + it.id; }

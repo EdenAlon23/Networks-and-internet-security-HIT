@@ -72,6 +72,13 @@ ch/*.html      one HTML fragment per chapter (English)
 ch/he/*.html   the same chapters in Hebrew
 ```
 
+## Checks
+
+Every push and pull request runs two checks (`.github/workflows/checks.yml`):
+
+- `node tests/check-content.js` needs no install. It checks every internal link and section id in both languages, that EN and HE chapters have the same sections, the quiz bank (answer index, duplicate options, translations, and that the right answer is never more than 2× longer than the wrong ones), and the summaries.
+- `node tests/e2e.js` runs in a headless browser (`npm install --no-save playwright && npx playwright install chromium`). It covers fast chapter switching, search highlighting and Hebrew search, the not-found page, the quiz (shuffled answers, double clicks, reset), and that every page fits a 360px phone screen in both languages.
+
 ## Disclaimer
 
 This is an independent study aid written by a student. It is not official course material, and it is not affiliated with or endorsed by HIT or the course staff. The explanations are original summaries of the course topics, and notes marked as additions go beyond the slides. Tools are described for learning and for authorized lab use only.
