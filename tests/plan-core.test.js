@@ -77,3 +77,23 @@ test('calendar file: escaped, folded to 75 bytes, one event per study day', () =
   const st = mk(), p = C.schedule(st, cat, T), s = C.ics(p, st.cfg, 'לימוד, רשתות; ' + 'א'.repeat(60), t => t.key, 'https://x.test/#plan', '20270103T000000Z');
   A.equal(s.match(/BEGIN:VEVENT/g).length, p.days.filter(x => x.tasks.length).length); A.ok(s.includes('לימוד\\, רשתות\\;')); s.split('\r\n').forEach(l => A.ok(Buffer.byteLength(l) <= 75));
 });
+test('topics ticked on the course map count as reading, once, and today stays today', () => {
+  const st = mk({ topics: ['n01'], mins: 15 }), k = C.chapterParts('n01', st.cfg, cat, {}), half = Math.ceil(k.total / 2);
+  st.log['T:n01:a'] = { t: 1, d: T, m: half, on: true }; const p = C.chapterParts('n01', st.cfg, cat, st.log); A.ok(p.from >= 1 && p.from < p.k);
+  A.equal(C.schedule(st, cat, T).doneToday, half); st.log['P:n01:' + k.k + ':0'] = { t: 1, d: T, m: k.size, on: true }; A.equal(C.schedule(st, cat, T).doneToday, Math.max(half, k.size));
+});
+test('tracking without a plan is kept, an empty state is not, and a real plan wins a merge', () => {
+  const log = { 'T:03:icmp-atk': { t: 5, d: T, m: 3, on: true }, 'T:03:<x>': { t: 5, d: T, m: 3, on: true } }, only = C.sanitize({ cfg: { t: 0, topics: [] }, log });
+  A.deepEqual(Object.keys(only.log), ['T:03:icmp-atk']); A.equal(C.sanitize({ cfg: { topics: [] } }), null); A.deepEqual(C.schedule(only, cat, T).ids, []);
+  const both = C.merge(only, mk()); A.deepEqual(both.cfg.topics, ['03']); A.ok(both.log['T:03:icmp-atk']);
+});
+test('course map: both languages match, every topic exists in its chapter, stations are in order', () => {
+  const fs = require('node:fs'), path = require('node:path'), he = require('../plan/course-he.js'), en = require('../plan/course-en.js'), dir = path.join(__dirname, '../ch');
+  const shape = m => ({ strands: Object.entries(m.strands).map(([k, s]) => [k, s.color]), stations: m.stations.map(s => [s.id, s.strand, s.pre, s.t.map(t => [t[0], t[3], t[4]]), s.can.length, s.trap.length, s.ask.length, !!s.lab]), ideas: m.ideas.map(i => i[2].map(x => x[0])) });
+  A.deepEqual(shape(he), shape(en));
+  he.stations.forEach((s, i) => {
+    s.pre.forEach(p => A.ok(he.stations.findIndex(x => x.id === p) < i, `${p} before ${s.id}`)); A.equal(new Set(s.t.map(t => t[0])).size, s.t.length);
+    const f = fs.readdirSync(dir).find(x => x.startsWith(s.id + '-')); if (!f) return; // the chapter isn't on the site yet
+    ['', 'he/'].forEach(l => { const html = fs.readFileSync(path.join(dir, l + f), 'utf8'); s.t.forEach(t => A.ok([t[0], t[4]].some(id => id && html.includes(`<section id="${id}"`)), `${l}${f} has no section ${t[0]}`)); });
+  });
+});

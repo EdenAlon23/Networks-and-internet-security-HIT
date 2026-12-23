@@ -70,10 +70,19 @@
     return round5(full * LEVEL[cfg.level] * (cfg.star.includes(id) ? 1.25 : 1));
   }
   const on = (log, k) => !!(log[k] && log[k].on);
+  const topicMin = (id, log, day) => Object.keys(log).reduce((s, k) => s + (k.startsWith('T:' + id + ':') && log[k].on && (!day || log[k].d === day) ? log[k].m : 0), 0);
+  // time already spent today. A chapter ticked both by part and by topic counts once.
+  function spentOn(day, log) {
+    const by = {}, tops = new Set(); let sum = 0;
+    Object.keys(log).forEach(k => { const e = log[k], [kind, ch] = k.split(':'); if (!e.on || e.d !== day) return; if (kind === 'T') tops.add(ch); else if (kind === 'P' || kind === 'L') by[ch] = (by[ch] || 0) + e.m; else sum += e.m; });
+    new Set([...Object.keys(by), ...tops]).forEach(ch => { sum += Math.max(by[ch] || 0, topicMin(ch, log, day)); });
+    return sum;
+  }
   // a long chapter is cut into parts that fit one sitting (up to 30 minutes)
   function chapterParts(id, cfg, cat, log) {
     const total = minutes(id, cfg, cat), k = Math.max(1, Math.ceil(total / Math.min(cfg.mins, 30))), size = Math.ceil(total / k);
     let did = 0; Object.keys(log).forEach(key => { if (key.startsWith('P:' + id + ':') && log[key].on) did += log[key].m; });
+    did = Math.max(did, topicMin(id, log)); // the same reading, ticked topic by topic on the course map
     const from = on(log, 'L:' + id) ? k : Math.min(k - 1, Math.floor(did / size + 0.01));
     return { k, size, from, total };
   }
@@ -92,7 +101,7 @@
     const start = cfg.start > today ? cfg.start : today;
     const last = cfg.exam ? addDays(cfg.exam, -1) : addDays(start, HORIZON);
     const studyDays = []; for (let d = start; d <= last && studyDays.length < HORIZON; d = addDays(d, 1)) if (cfg.days.includes(dow(d))) studyDays.push(d);
-    const doneToday = Object.values(log).reduce((s, e) => s + (e.on && e.d === today ? e.m : 0), 0);
+    const doneToday = spentOn(today, log);
 
     const queue = [];
     ids.forEach(id => { const p = chapterParts(id, cfg, cat, log); for (let i = p.from; i < p.k; i++) queue.push({ key: p.k === 1 ? 'L:' + id : 'P:' + id + ':' + p.k + ':' + i, kind: 'learn', ch: id, m: p.size, part: i + 1, of: p.k, last: i === p.k - 1, quick: quick(id, cfg) }); });
@@ -166,13 +175,12 @@
   }
 
   // ---------- state: sanitizing (backup files and cloud copies are untrusted input) and merging ----------
-  const ID = /^[nt]?\d\d$/, KEY = /^(L:[nt]?\d\d|P:[nt]?\d\d:\d{1,2}:\d{1,2}|R:[nt]?\d\d:\d{1,2}|W:[nt]?\d\d:20\d\d-\d\d-\d\d|M:[12])$/;
+  const ID = /^[nt]?\d\d$/, KEY = /^(L:[nt]?\d\d|T:[nt]?\d\d:[a-z][a-z0-9-]{0,23}|P:[nt]?\d\d:\d{1,2}:\d{1,2}|R:[nt]?\d\d:\d{1,2}|W:[nt]?\d\d:20\d\d-\d\d-\d\d|M:[12])$/;
   const num = (v, lo, hi, d) => typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d;
   const idList = v => Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string' && ID.test(x)))].slice(0, 99) : [];
   function sanitize(x) {
     if (!x || typeof x !== 'object' || !x.cfg || typeof x.cfg !== 'object') return null;
     const c = x.cfg, a = c.auto && typeof c.auto === 'object' ? c.auto : {}, topics = idList(c.topics);
-    if (!topics.length) return null;
     const days = Array.isArray(c.days) ? [...new Set(c.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7))].sort() : [];
     const st = { v: 1, cfg: {
       t: num(c.t, 0, 9e15, 0), topics, star: idList(c.star), skip: idList(c.skip),
@@ -183,7 +191,8 @@
     }, log: {}, score: {} };
     Object.keys(x.log && typeof x.log === 'object' ? x.log : {}).slice(0, 1500).forEach(k => { const e = x.log[k]; if (!KEY.test(k) || !e || !isDate(e.d)) return; st.log[k] = { t: num(e.t, 0, 9e15, 0), d: e.d, m: num(e.m, 0, 600, 0), on: !!e.on }; if (e.old) st.log[k].old = true; });
     Object.keys(x.score && typeof x.score === 'object' ? x.score : {}).slice(0, 99).forEach(k => { const e = x.score[k]; if (ID.test(k) && e && isDate(e.d)) st.score[k] = { t: num(e.t, 0, 9e15, 0), d: e.d, p: num(e.p, 0, 100, 0) }; });
-    return st;
+    // no topics = no plan, only personal tracking on the course map
+    return topics.length || Object.keys(st.log).length || Object.keys(st.score).length ? st : null;
   }
   // last write wins per entry, so two devices that both worked offline keep both sets of ticks
   const newer = (a, b) => !a ? b : !b ? a : a.t !== b.t ? (a.t > b.t ? a : b) : (JSON.stringify(a) >= JSON.stringify(b) ? a : b);

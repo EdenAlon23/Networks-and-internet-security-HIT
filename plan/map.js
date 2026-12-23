@@ -1,12 +1,12 @@
-/* Personal learning map: the page (#plan, #plan-edit), storage and the hooks into the rest of the site.
-   Planning rules live in core.js and cloud sync in sync.js; this file only turns them into a page. */
+/* The personal layer: tracking, the plan pages (#plan, #plan-edit), storage and the hooks into the rest of the site.
+   Planning rules live in core.js, cloud sync in sync.js and the course map (#map) in course.js. */
 (function () {
   'use strict';
   const C = window.PlanCore, KEY = 'netsec-plan', HE = window.LANG === 'he';
   const T = HE ? {
-    nav: 'המפה שלי', eye: 'מפת למידה אישית', h1: 'המפה שלי', newH: 'בניית מפת למידה', editH: 'עריכת המפה',
-    lead: 'בחרו מה ללמוד ומתי יש לכם זמן, והמפה תסדר את הנושאים לפי הסדר הנכון ותבנה לוח זמנים שמתעדכן לבד.',
-    homeH: 'מפת למידה אישית', homeP: 'בוחרים נושאים, תאריך מבחן וימי לימוד, ומקבלים תכנית יומית שמתעדכנת לפי ההתקדמות.', homeGo: 'לבניית מפה', homeOpen: 'למפה שלי', homeToday: (n, m) => 'להיום: ' + n + (n === 1 ? ' משימה' : ' משימות') + ', ' + m + ' דקות.', homeFree: 'אין משימות להיום.',
+    nav: 'מפת הלמידה', eye: 'מפת הלמידה', tabs: ['מפת הקורס', 'התכנית שלי'], h1: 'התכנית שלי', newH: 'בניית תכנית אישית', editH: 'עריכת התכנית',
+    lead: 'בחרו מה ללמוד ומתי יש לכם זמן, והתכנית תסדר את הנושאים לפי הסדר הנכון ותבנה לוח זמנים שמתעדכן לבד.',
+    homeH: 'מפת הלמידה', homeP: 'כל קורס אבטחת הרשתות על מפה אחת. מסמנים מה למדתם, ומי שרוצה מקבל גם תכנית יומית לפי הנושאים ותאריך המבחן.', homeMap: 'למפת הקורס', homeGo: 'לבניית תכנית אישית', homeOpen: 'לתכנית שלי', homeToday: (n, m) => 'להיום: ' + n + (n === 1 ? ' משימה' : ' משימות') + ', ' + m + ' דקות.', homeFree: 'אין משימות להיום.',
     goal: 'מה המטרה?', gAll: 'כל קורס ', gBoth: 'שני הקורסים', gNone: 'ניקוי הבחירה',
     topics: 'אילו נושאים?', topicsP: 'סמנו כוכב ליד נושא שקשה לכם. הוא יקבל יותר זמן וחזרה נוספת.', selAll: 'בחירת הכל', selNone: 'ניקוי', star: 'נושא קשה: ', noTopic: 'בחרו לפחות נושא אחד.',
     known: 'כבר למדתי', added: 'נוסף כבסיס', addedP: 'הנושאים שבחרתם נשענים על אלה, לכן הוספתי אותם לפניהם. לחצו על נושא שאתם כבר יודעים כדי להוריד אותו.',
@@ -15,26 +15,26 @@
     autoH: 'מה יקרה אוטומטית?', autoP: 'ימים שפספסתם נפרסים מחדש תמיד. את השאר אפשר לכבות.',
     auto: { pre: ['השלמת בסיס', 'מוסיף לפני כל נושא את מה שהוא נשען עליו.'], rev: ['חזרות מרווחות', 'סיכום ובוחן קצר יומיים ושבוע אחרי שסיימתם פרק.'], weak: ['חיזוק לפי הבוחן', 'ציון מתחת ל-70 מוסיף תרגול ליום הלימוד הבא. ציון מעל 90 חוסך חזרה.'], done: ['סימון אוטומטי', 'ציון 70 ומעלה בבוחן הפרק מסמן את הפרק ואת החזרה כהושלמו.'], mock: ['תרגול מסכם', 'שומר את שני ימי הלימוד האחרונים לפני המבחן לשאלות מעורבות.'] },
     quick: 'מסלול מקוצר', quickP: 'סיכום ובוחן במקום הפרק המלא, חוץ מנושאים עם כוכב.',
-    save: 'יצירת המפה', saveE: 'שמירת השינויים', cancel: 'ביטול',
+    save: 'יצירת התכנית', saveE: 'שמירת השינויים', cancel: 'ביטול',
     pv: (n, h, end) => n + ' נושאים, בערך ' + h + ' שעות לימוד. ' + (end ? 'מסיימים ללמוד ב-' + end + '.' : ''), pvNo: 'התכנית לא נכנסת לפני המבחן. אפשר ליצור אותה ולבחור התאמה, או לשנות כאן.', pvPast: 'תאריך המבחן כבר עבר.', pvStart: 'תאריך ההתחלה אחרי המבחן.',
     toExam: 'ימים למבחן', doneT: 'נושאים הושלמו', endT: 'סיום הלימוד', leftT: 'שעות שנשארו',
-    today: 'היום', todayNone: 'אין משימות להיום.', todayDone: 'סיימתם את המשימות של היום.', next: 'המפגש הבא: ', allDone: 'סיימתם את כל המפה.', from: 'התכנית מתחילה ב-',
+    today: 'היום', todayNone: 'אין משימות להיום.', todayDone: 'סיימתם את המשימות של היום.', next: 'המפגש הבא: ', allDone: 'סיימתם את כל התכנית.', from: 'התכנית מתחילה ב-',
     missed: n => (n === 1 ? 'יום לימוד אחד עבר' : n + ' ימי לימוד עברו') + ' בלי התקדמות. פרסתי מחדש את מה שנשאר.',
     noFit: (h, n) => 'בקצב הזה יישארו בערך ' + h + ' שעות לימוד (' + (n === 1 ? 'נושא אחד' : n + ' נושאים') + ') בלי מקום לפני המבחן.', fixM: m => 'ללמוד ' + m + ' דקות ביום', fixQ: 'לעבור למסלול מקוצר', fixD: 'ללמוד בכל ימות השבוע', fixE: 'לערוך את הבחירה', noFix: 'אין שינוי יחיד שמספיק. כדאי להוריד נושאים.',
     past: 'תאריך המבחן עבר. עדכנו תאריך כדי להמשיך לתכנן.',
-    map: 'המפה', mapP: 'קו מחבר נושא למה שנבנה עליו. מתחילים מלמעלה.', key: { done: 'הושלם', now: 'היום', weak: 'דורש חיזוק', base: 'נוסף כבסיס' }, nDone: 'הושלם', nWeak: p => 'ציון ' + p + ', דורש חיזוק', nNow: 'היום', nNo: 'אין מקום לפני המבחן',
+    map: 'הנושאים שלי', mapP: 'קו מחבר נושא למה שנבנה עליו. מתחילים מלמעלה.', key: { done: 'הושלם', now: 'היום', weak: 'דורש חיזוק', base: 'נוסף כבסיס' }, nDone: 'הושלם', nWeak: p => 'ציון ' + p + ', דורש חיזוק', nNow: 'היום', nNo: 'אין מקום לפני המבחן',
     sched: 'לוח הזמנים', more: 'להצגת כל הימים', of: ' מתוך ', part: 'חלק ',
     k: { learn: 'לימוד', quick: 'סיכום ובוחן', review: 'חזרה: סיכום ובוחן', weak: p => 'חיזוק אחרי ציון ' + p, mock: 'תרגול מסכם: ' },
     tools: 'תזכורות, גיבוי וסנכרון', calH: 'תזכורות ביומן', calP: 'קובץ עם כל ימי הלימוד ותזכורת רבע שעה לפני, ל-Google Calendar, Outlook או Apple. אם התכנית משתנה, הורידו קובץ חדש.', cal: 'הורדה ליומן', calT: 'לימוד רשתות ואבטחה',
-    bakH: 'גיבוי', bakP: 'המפה נשמרת בדפדפן הזה. קובץ גיבוי מעביר אותה למחשב אחר.', bak: 'הורדת גיבוי', res: 'טעינת גיבוי', resBad: 'הקובץ הזה לא גיבוי של מפת למידה.', resOk: 'הגיבוי נטען.',
-    synH: 'סנכרון בין מכשירים', synP: 'בלי הרשמה, בלי שם ובלי מייל. המפה מוצפנת בדפדפן לפני שהיא נשלחת, ורק מי שמחזיק את הקוד יכול לפתוח אותה.', synOn: 'הפעלת סנכרון', synCode: 'הקוד שלכם. שמרו אותו: אי אפשר לשחזר אותו, וכל מי שמחזיק בו רואה ועורך את המפה.', copy: 'העתקה', copied: 'הועתק', synOff: 'ניתוק המכשיר הזה', synDel: 'מחיקת העותק בענן',
-    join: 'יש לכם כבר קוד?', joinL: 'קוד סנכרון', joinGo: 'פתיחת המפה', joinBad: 'הקוד לא תקין. יש בו 20 אותיות וספרות.', joinNone: 'לא נמצאה מפה עם הקוד הזה.', joinRep: 'המפה שבענן תחליף את הבחירות במכשיר הזה. הסימונים משני המקומות יישמרו.',
-    st: { busy: 'מסנכרן…', ok: 'מסונכרן', offline: 'אין חיבור. נסנכרן כשיחזור.', quota: 'הסנכרון עמוס כרגע. ננסה שוב מאוחר יותר.', server: 'הסנכרון נכשל. המפה שמורה במכשיר הזה.', gone: 'העותק בענן נמחק ממכשיר אחר. המפה נשארה כאן.', conflict: 'הסנכרון נכשל. ננסה שוב.' },
-    edit: 'עריכה', print: 'הדפסה', del: 'מחיקת המפה מהמכשיר', sure: 'ללחוץ שוב כדי לאשר', load: 'טוען…', noStore: 'הדפדפן חוסם שמירה, ולכן המפה תיעלם כשתסגרו את הדף. הורידו גיבוי.', tick: 'סימון כהושלם: '
+    bakH: 'גיבוי', bakP: 'התכנית וההתקדמות נשמרות בדפדפן הזה. קובץ גיבוי מעביר אותן למחשב אחר.', bak: 'הורדת גיבוי', res: 'טעינת גיבוי', resBad: 'הקובץ הזה לא גיבוי של התכנית.', resOk: 'הגיבוי נטען.',
+    synH: 'סנכרון בין מכשירים', synP: 'בלי הרשמה, בלי שם ובלי מייל. התכנית וההתקדמות מוצפנות בדפדפן לפני שהן נשלחות, ורק מי שמחזיק את הקוד יכול לפתוח אותן.', synOn: 'הפעלת סנכרון', synCode: 'הקוד שלכם. שמרו אותו: אי אפשר לשחזר אותו, וכל מי שמחזיק בו רואה ועורך את התכנית.', copy: 'העתקה', copied: 'הועתק', synOff: 'ניתוק המכשיר הזה', synDel: 'מחיקת העותק בענן',
+    join: 'יש לכם כבר קוד?', joinL: 'קוד סנכרון', joinGo: 'טעינה', joinBad: 'הקוד לא תקין. יש בו 20 אותיות וספרות.', joinNone: 'לא נמצאה תכנית עם הקוד הזה.', joinRep: 'התכנית שבענן תחליף את הבחירות במכשיר הזה. הסימונים משני המקומות יישמרו.',
+    st: { busy: 'מסנכרן…', ok: 'מסונכרן', offline: 'אין חיבור. נסנכרן כשיחזור.', quota: 'הסנכרון עמוס כרגע. ננסה שוב מאוחר יותר.', server: 'הסנכרון נכשל. הכול שמור במכשיר הזה.', gone: 'העותק בענן נמחק ממכשיר אחר. מה שיש במכשיר הזה נשאר.', conflict: 'הסנכרון נכשל. ננסה שוב.' },
+    edit: 'עריכה', print: 'הדפסה', del: 'מחיקת התכנית', sure: 'ללחוץ שוב כדי לאשר', load: 'טוען…', noStore: 'הדפדפן חוסם שמירה, ולכן ההתקדמות תיעלם כשתסגרו את הדף. אפשר להוריד גיבוי מהתכנית.', tick: 'סימון כהושלם: '
   } : {
-    nav: 'My map', eye: 'Personal learning map', h1: 'My map', newH: 'Build a learning map', editH: 'Edit your map',
-    lead: 'Choose what to study and when you have time. The map puts the topics in the right order and builds a schedule that keeps itself up to date.',
-    homeH: 'Personal learning map', homeP: 'Pick topics, an exam date and study days, and get a daily plan that adjusts to your progress.', homeGo: 'Build a map', homeOpen: 'Open my map', homeToday: (n, m) => 'Today: ' + n + (n === 1 ? ' task, ' : ' tasks, ') + m + ' minutes.', homeFree: 'Nothing planned for today.',
+    nav: 'Learning map', eye: 'Learning map', tabs: ['Course map', 'My plan'], h1: 'My plan', newH: 'Build a personal plan', editH: 'Edit your plan',
+    lead: 'Choose what to study and when you have time. The plan puts the topics in the right order and builds a schedule that keeps itself up to date.',
+    homeH: 'Learning map', homeP: 'The whole network security course on one map. Tick what you’ve learned and, if you like, get a daily plan from your topics and exam date.', homeMap: 'Course map', homeGo: 'Build a personal plan', homeOpen: 'Open my plan', homeToday: (n, m) => 'Today: ' + n + (n === 1 ? ' task, ' : ' tasks, ') + m + ' minutes.', homeFree: 'Nothing planned for today.',
     goal: 'What is the goal?', gAll: 'All of ', gBoth: 'Both courses', gNone: 'Clear selection',
     topics: 'Which topics?', topicsP: 'Star a topic you find hard. It gets more time and one more review.', selAll: 'Select all', selNone: 'Clear', star: 'Hard topic: ', noTopic: 'Choose at least one topic.',
     known: 'I already took', added: 'Added as groundwork', addedP: 'Your topics build on these, so they come first. Click one you already know to remove it.',
@@ -43,25 +43,26 @@
     autoH: 'What happens automatically?', autoP: 'Missed days are always spread out again. You can turn off the rest.',
     auto: { pre: ['Add the groundwork', 'Puts what a topic builds on before it.'], rev: ['Spaced reviews', 'A summary and a short quiz two days and a week after you finish a chapter.'], weak: ['Extra practice from quizzes', 'A score under 70 adds practice on the next study day. Over 90 saves you a review.'], done: ['Automatic ticks', 'Scoring 70 or more in a chapter quiz marks the chapter and its review as done.'], mock: ['Final practice', 'Keeps the last two study days before the exam for mixed questions.'] },
     quick: 'Short track', quickP: 'Summary and quiz instead of the full chapter, except for starred topics.',
-    save: 'Create the map', saveE: 'Save changes', cancel: 'Cancel',
+    save: 'Create the plan', saveE: 'Save changes', cancel: 'Cancel',
     pv: (n, h, end) => n + (n === 1 ? ' topic' : ' topics') + ', about ' + h + ' hours of study. ' + (end ? 'Studying ends on ' + end + '.' : ''), pvNo: 'This doesn’t fit before the exam. Create it and pick an adjustment, or change it here.', pvPast: 'The exam date has passed.', pvStart: 'The start date is after the exam.',
     toExam: 'days to the exam', doneT: 'topics done', endT: 'studying ends', leftT: 'hours left',
-    today: 'Today', todayNone: 'Nothing planned for today.', todayDone: 'You finished today’s tasks.', next: 'Next session: ', allDone: 'You finished the whole map.', from: 'The plan starts on ',
+    today: 'Today', todayNone: 'Nothing planned for today.', todayDone: 'You finished today’s tasks.', next: 'Next session: ', allDone: 'You finished the whole plan.', from: 'The plan starts on ',
     missed: n => (n === 1 ? 'One study day' : n + ' study days') + ' passed without progress. What’s left has been spread out again.',
     noFit: (h, n) => 'At this pace, about ' + h + ' hours of study (' + (n === 1 ? 'one topic' : n + ' topics') + ') won’t fit before the exam.', fixM: m => 'Study ' + m + ' minutes a day', fixQ: 'Switch to the short track', fixD: 'Study every day of the week', fixE: 'Edit my choices', noFix: 'No single change is enough. Consider removing topics.',
     past: 'The exam date has passed. Set a new date to keep planning.',
-    map: 'The map', mapP: 'A line connects a topic to what builds on it. Start at the top.', key: { done: 'Done', now: 'Today', weak: 'Needs practice', base: 'Added as groundwork' }, nDone: 'Done', nWeak: p => 'Scored ' + p + ', needs practice', nNow: 'Today', nNo: 'Doesn’t fit before the exam',
+    map: 'My topics', mapP: 'A line connects a topic to what builds on it. Start at the top.', key: { done: 'Done', now: 'Today', weak: 'Needs practice', base: 'Added as groundwork' }, nDone: 'Done', nWeak: p => 'Scored ' + p + ', needs practice', nNow: 'Today', nNo: 'Doesn’t fit before the exam',
     sched: 'Schedule', more: 'Show every day', of: ' of ', part: 'Part ',
     k: { learn: 'Study', quick: 'Summary and quiz', review: 'Review: summary and quiz', weak: p => 'Extra practice after scoring ' + p, mock: 'Final practice: ' },
     tools: 'Reminders, backup and sync', calH: 'Calendar reminders', calP: 'A file with every study day and a reminder 15 minutes before, for Google Calendar, Outlook or Apple. If the plan changes, download a new file.', cal: 'Download for calendar', calT: 'Study networks and security',
-    bakH: 'Backup', bakP: 'The map is saved in this browser. A backup file moves it to another computer.', bak: 'Download backup', res: 'Load backup', resBad: 'This file isn’t a learning map backup.', resOk: 'Backup loaded.',
-    synH: 'Sync between devices', synP: 'No sign-up, name or email. The map is encrypted in your browser before it is sent, and only someone with the code can open it.', synOn: 'Turn on sync', synCode: 'Your code. Keep it: it can’t be recovered, and anyone who has it can see and edit the map.', copy: 'Copy', copied: 'Copied', synOff: 'Disconnect this device', synDel: 'Delete the cloud copy',
-    join: 'Already have a code?', joinL: 'Sync code', joinGo: 'Open the map', joinBad: 'That code isn’t valid. It has 20 letters and digits.', joinNone: 'No map was found for this code.', joinRep: 'The cloud map replaces the choices on this device. Ticks from both places are kept.',
-    st: { busy: 'Syncing…', ok: 'Synced', offline: 'No connection. It will sync when you’re back online.', quota: 'Sync is busy right now. It will try again later.', server: 'Sync failed. The map is saved on this device.', gone: 'The cloud copy was deleted from another device. The map is still here.', conflict: 'Sync failed. It will try again.' },
-    edit: 'Edit', print: 'Print', del: 'Delete the map from this device', sure: 'Click again to confirm', load: 'Loading…', noStore: 'This browser blocks storage, so the map disappears when you close the page. Download a backup.', tick: 'Mark as done: '
+    bakH: 'Backup', bakP: 'Your plan and progress are saved in this browser. A backup file moves them to another computer.', bak: 'Download backup', res: 'Load backup', resBad: 'This file isn’t a plan backup.', resOk: 'Backup loaded.',
+    synH: 'Sync between devices', synP: 'No sign-up, name or email. Your plan and progress are encrypted in your browser before they are sent, and only someone with the code can open them.', synOn: 'Turn on sync', synCode: 'Your code. Keep it: it can’t be recovered, and anyone who has it can see and edit the plan.', copy: 'Copy', copied: 'Copied', synOff: 'Disconnect this device', synDel: 'Delete the cloud copy',
+    join: 'Already have a code?', joinL: 'Sync code', joinGo: 'Load', joinBad: 'That code isn’t valid. It has 20 letters and digits.', joinNone: 'No plan was found for this code.', joinRep: 'The cloud plan replaces the choices on this device. Ticks from both places are kept.',
+    st: { busy: 'Syncing…', ok: 'Synced', offline: 'No connection. It will sync when you’re back online.', quota: 'Sync is busy right now. It will try again later.', server: 'Sync failed. Everything is saved on this device.', gone: 'The cloud copy was deleted from another device. What’s on this device stays.', conflict: 'Sync failed. It will try again.' },
+    edit: 'Edit', print: 'Print', del: 'Delete the plan', sure: 'Click again to confirm', load: 'Loading…', noStore: 'This browser blocks storage, so your progress disappears when you close the page. You can download a backup from your plan.', tick: 'Mark as done: '
   };
 
-  let S = null, cat = null, catP = null, st = null, cloud = null, cloudMsg = '', flash = '', stored = true, quiet = false, showAll = false;
+  let S = null, cat = null, catP = null, st = null, cloud = null, cloudMsg = '', flash = '', stored = true, quiet = false, showAll = false, pre = null;
+  const planned = () => !!st && st.cfg.topics.length > 0; // without topics the state is tracking only
   const today = () => C.todayStr();
   const esc = s => S.esc(s);
   const fmt = (d, long) => new Date(d + 'T12:00:00Z').toLocaleDateString(HE ? 'he-IL' : 'en-GB', Object.assign({ timeZone: 'UTC', day: 'numeric', month: long ? 'long' : 'short' }, long ? { weekday: 'long' } : { weekday: 'short' }));
@@ -76,13 +77,22 @@
   function mark(key, on, m) { st.log[key] = { t: stamp(st.log[key]), d: today(), m: on ? m : 0, on }; }
 
   // ---------- the site's own "done" ticks and the map are one thing: keep both in step ----------
-  function fromSite() {
+  const L = id => (st && st.log['L:' + id]) || null, isDone = id => !!(L(id) && L(id).on);
+  const keysOf = (kind, id) => st ? Object.keys(st.log).filter(k => k.startsWith(kind + ':' + id + ':') && st.log[k].on) : [];
+  const topicsOf = id => ((window.COURSE_MAP ? COURSE_MAP.stations : []).find(s => s.id === id) || { t: [] }).t.map(t => t[0]);
+  const ticked = (id, sec) => isDone(id) || !!(st && (st.log['T:' + id + ':' + sec] || {}).on);
+  const allTicked = id => { const t = topicsOf(id); return t.length > 0 && t.every(x => (st.log['T:' + id + ':' + x] || {}).on); };
+  // reopening a chapter: its parts start over, and so do its topics unless only some were ticked
+  function reopen(id) { mark('L:' + id, false, 0); keysOf('P', id).forEach(k => mark(k, false, 0)); if (allTicked(id)) keysOf('T', id).forEach(k => mark(k, false, 0)); }
+  function fromSite(wipe) {
     if (!st || quiet || !cat) return;
     let any = false;
+    if (wipe) Object.keys(st.log).filter(k => k.startsWith('T:') && st.log[k].on).forEach(k => { mark(k, false, 0); any = true; });
     cat.list.forEach(c => {
       const has = S.Progress.has(c.id), e = st.log['L:' + c.id], was = !!(e && e.on);
       if (has && !was) { const p = C.chapterParts(c.id, st.cfg, cat, st.log); mark('L:' + c.id, true, p.size * (p.k - p.from)); any = true; }
-      if (!has && was) { mark('L:' + c.id, false, 0); Object.keys(st.log).filter(k => k.startsWith('P:' + c.id + ':') && st.log[k].on).forEach(k => mark(k, false, 0)); any = true; }
+      if (!has && was) { reopen(c.id); any = true; }
+      if (!has && !e && allTicked(c.id)) { mark('L:' + c.id, true, 0); any = quiet = true; S.Progress.set(c.id, true); quiet = false; } // topics ticked before the chapter was on the site
     });
     if (any) { changed(); refresh(); }
   }
@@ -90,28 +100,29 @@
 
   // ---------- chapter sizes and prerequisites, read from the chapters themselves ----------
   function catalog() {
-    return catP || (catP = Promise.all(S.COURSES.filter(k => k.key !== 'aid').flatMap(k => k.subj.flatMap(g => g.ch.map(async id => {
+    return catP || (catP = Promise.all([courseData(), ...S.COURSES.filter(k => k.key !== 'aid').flatMap(k => k.subj.flatMap(g => g.ch.map(async id => {
       let html = ''; try { html = await S.load(id); } catch (e) { /* offline chapter: plan it with an average size */ }
       const doc = new DOMParser().parseFromString(html, 'text/html');
       return { id, course: k.key, words: html ? (doc.body.textContent.match(/\S+/g) || []).length : 2500, anims: window.Anim ? Anim.byChapter(id).length : 0, quiz: window.Quiz ? Quiz.count(id) : 0,
         secs: [...doc.querySelectorAll('section[id]')].map(s => s.id), pre: [...new Set([...doc.querySelectorAll('.prereq a[href^="#ch-"]')].map(a => a.getAttribute('href').slice(4).split('--')[0]))] };
-    })))).then(l => (cat = C.makeCatalog(l))));
+    })))]).then(([, ...l]) => (cat = C.makeCatalog(l))));
   }
+  // the map's text is loaded only when it is needed, in one language
+  function courseData() { return new Promise(done => { const s = document.createElement('script'); s.src = 'plan/course-' + (HE ? 'he' : 'en') + '.js'; s.onload = s.onerror = done; document.head.appendChild(s); }); }
 
   // ---------- quiz results feed the plan ----------
   const sets = new WeakMap();
   function onQuiz(e) {
-    if (!st) return;
     const { set, ch, ok, left } = e.detail, home = e.target.closest && e.target.closest('.quiz-mount'), one = home && home.dataset.quiz, id = ch || one; if (!id) return;
     const tally = sets.get(set) || {}; sets.set(set, tally);
     const t = tally[id] = tally[id] || { n: 0, r: 0 }; t.n++; if (ok) t.r++;
     if (left) return;
     catalog().then(() => {
-      if (!st) return; const plan = C.schedule(st, cat, today()), now = plan.days.length && plan.days[0].d === today() ? plan.days[0].tasks : [];
+      if (!st) st = fresh(); const plan = C.schedule(st, cat, today()), now = plan.days.length && plan.days[0].d === today() ? plan.days[0].tasks : [];
       Object.keys(tally).forEach(c => {
         const x = tally[c]; if (x.n < (one ? 1 : 2) || !cat.by[c]) return; // one mixed question says little about a chapter
         const p = Math.round(100 * x.r / x.n); st.score[c] = { t: stamp(st.score[c]), d: today(), p };
-        if (!st.cfg.auto.done || !one || p < C.WEAK) return;
+        if (!planned() || !st.cfg.auto.done || !one || p < C.WEAK) return;
         now.filter(k => k.ch === c && (k.kind === 'review' || k.kind === 'weak')).forEach(k => mark(k.key, true, k.m));
         if (!(st.log['L:' + c] || {}).on && plan.ids.includes(c)) { const q = C.chapterParts(c, st.cfg, cat, st.log); mark('L:' + c, true, q.size * (q.k - q.from)); }
       });
@@ -120,13 +131,14 @@
   }
 
   // ---------- small view helpers ----------
-  const wrap = (h, lead, inner) => '<header class="top"><div class="eyebrow">' + esc(T.eye) + '</div><h1>' + esc(h) + '</h1>' + (lead ? '<p class="lead">' + esc(lead) + '</p>' : '') + (inner || '') + '</header>';
+  const tabs = i => '<nav class="pl-tabs pl-noprint" aria-label="' + esc(T.eye) + '">' + ['#map', '#plan'].map((h, j) => '<a href="' + h + '"' + (i === j ? ' aria-current="page"' : '') + '>' + esc(T.tabs[j]) + '</a>').join('') + '</nav>';
+  const wrap = (h, lead, inner) => '<header class="top">' + tabs(1) + '<h1>' + esc(h) + '</h1>' + (lead ? '<p class="lead">' + esc(lead) + '</p>' : '') + (inner || '') + '</header>';
   const btn = (act, text, cls) => '<button type="button" class="pl-btn ' + (cls || '') + '" data-act="' + act + '">' + esc(text) + '</button>';
-  function mount(html, cls) { S.stopPlayer(); S.setOn('plan'); const w = document.createElement('div'); w.className = 'wrap ' + (cls || ''); w.innerHTML = html; S.main.innerHTML = ''; S.main.appendChild(w); return w; }
+  function mount(html, cls) { S.stopPlayer(); S.setOn('map'); const w = document.createElement('div'); w.className = 'wrap ' + (cls || ''); w.innerHTML = html; S.main.innerHTML = ''; S.main.appendChild(w); return w; }
   // without a map, #plan itself shows the form, so the address may already be right
-  const toMap = () => { if (location.hash === '#plan') { view(); window.scrollTo(0, 0); } else location.hash = '#plan'; };
+  const toMap = () => { if (!planned()) location.hash = '#map'; else if (location.hash === '#plan') { view(); window.scrollTo(0, 0); } else location.hash = '#plan'; };
   const here = () => /^#plan(-|$)/.test(location.hash);
-  function refresh() { if (location.hash === '#plan') { const y = window.scrollY, f = document.activeElement, k = f && f.dataset && f.dataset.key; view(); window.scrollTo(0, y); if (k) { const b = S.main.querySelector('[data-key="' + CSS.escape(k) + '"]'); if (b) b.focus({ preventScroll: true }); } } }
+  function refresh() { if (/^#map(-|$)/.test(location.hash)) return window.CourseMap.refresh(); if (location.hash === '#plan' && planned()) { const y = window.scrollY, f = document.activeElement, k = f && f.dataset && f.dataset.key; view(); window.scrollTo(0, y); if (k) { const b = S.main.querySelector('[data-key="' + CSS.escape(k) + '"]'); if (b) b.focus({ preventScroll: true }); } } }
   // two clicks instead of confirm(): no blocking dialog, same pattern as the site's progress reset
   function twice(b, run) { if (b.classList.contains('armed')) return run(); const t = b.textContent; b.classList.add('armed'); b.textContent = T.sure; setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = t; } }, 4000); }
   function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
@@ -146,7 +158,7 @@
   function doneToday() {
     return Object.keys(st.log).filter(k => st.log[k].on && st.log[k].d === today() && !st.log[k].old).map(key => {
       const [k, ch, a, b] = key.split(':'), m = st.log[key].m;
-      if (k !== 'M' && !cat.by[ch]) return null;
+      if (k === 'T' || (k !== 'M' && !cat.by[ch])) return null;
       if (k === 'L') return { key, kind: 'learn', ch, m, of: 1, part: 1 };
       if (k === 'P') return { key, kind: 'learn', ch, m, of: +a, part: +b + 1 };
       if (k === 'M') { const cs = [...new Set(C.expand(st.cfg, cat).ids.map(i => cat.by[i].course))]; return { key, kind: 'mock', course: cs[ch === '1' ? 0 : cs.length - 1], m }; }
@@ -161,7 +173,17 @@
       if (on && (all || parts.filter(x => x.split(':')[2] === a).length >= +a)) mark('L:' + ch, true, 0);
       if (!on && (st.log['L:' + ch] || {}).on) mark('L:' + ch, false, 0);
     }
-    if (k === 'L' && !on) Object.keys(st.log).filter(x => x.startsWith('P:' + ch + ':') && st.log[x].on).forEach(x => mark(x, false, 0));
+    if (!on && (k === 'L' || k === 'P') && allTicked(ch)) keysOf('T', ch).forEach(x => mark(x, false, 0));
+    if (k === 'L' && !on) reopen(ch);
+    toSite(); changed(); refresh();
+  }
+  // one topic on the course map. The last one finishes the chapter; unticking one reopens it and keeps the others.
+  function topic(id, sec, on) {
+    if (!st) st = fresh();
+    const ts = topicsOf(id), key = x => 'T:' + id + ':' + x, m = cat.by[id] ? Math.round(C.minutes(id, st.cfg, cat) / ts.length) : 0;
+    if (!on && isDone(id)) { ts.filter(x => !(st.log[key(x)] || {}).on).forEach(x => { mark(key(x), true, m); st.log[key(x)].d = L(id).d; }); mark('L:' + id, false, 0); }
+    mark(key(sec), on, m);
+    if (on && cat.by[id] && allTicked(id)) mark('L:' + id, true, 0);
     toSite(); changed(); refresh();
   }
 
@@ -182,7 +204,7 @@
       if (!plan.fits) { const s = C.suggest(st, cat, t0) || {}; h += '<div class="pl-msg warn pl-noprint"><p>' + esc(T.noFit(hrs(plan.left), plan.leftCh.length)) + (s.mins || s.quick || s.days ? '' : ' ' + esc(T.noFix)) + '</p><div class="pl-row">' + (s.mins ? '<button type="button" class="pl-btn" data-act="fixM" data-v="' + s.mins + '">' + esc(T.fixM(s.mins)) + '</button>' : '') + (s.quick ? btn('fixQ', T.fixQ) : '') + (s.days ? btn('fixD', T.fixD) : '') + '<a class="pl-btn" href="#plan-edit">' + esc(T.fixE) + '</a></div></div>'; }
       h += '<h2 class="pl-h">' + esc(T.today) + '</h2>';
       if (todo.length || did.length) h += '<ul class="pl-tasks">' + todo.map(t => row(t)).join('') + did.map(t => row(t, true)).join('') + '</ul>';
-      if (!todo.length) h += '<p class="pl-note">' + esc(!later.length && plan.fits ? T.allDone : cfg.start > t0 ? T.from + fmt(cfg.start, true) + '.' : (did.length ? T.todayDone : T.todayNone) + (later.length ? ' ' + T.next + fmt(later[0].d, true) + '.' : '')) + '</p>';
+      if (!todo.length) h += '<p class="pl-note">' + esc(!later.length && plan.fits ? T.allDone : cfg.start > t0 ? T.from + fmt(cfg.start, true) + '.' : (plan.doneToday ? T.todayDone : T.todayNone) + (later.length ? ' ' + T.next + fmt(later[0].d, true) + '.' : '')) + '</p>';
     }
     h += '<h2 class="pl-h">' + esc(T.map) + '</h2><p class="pl-note">' + esc(T.mapP) + '</p>';
     const L = C.layers(plan.ids, cat), kinds = {}, now = new Set(todo.map(t => t.ch));
@@ -239,7 +261,7 @@
     if (a === 'ics') download('learning-map.ics', C.ics(plan, st.cfg, T.calT, t => { const i = info(t); return i.name + (i.sub ? ' (' + i.sub + ')' : '') + ', ' + t.m + T.minU; }, location.href.split('#')[0] + '#plan', new Date().toISOString().replace(/[-:]|\.\d+/g, '')), 'text/calendar;charset=utf-8');
     if (a === 'bak') download('learning-map-backup.json', JSON.stringify(st), 'application/json');
     if (a === 'res') restore();
-    if (a === 'del') twice(b, () => { cloud.stop(); st = null; store(); location.hash = '#plan-edit'; });
+    if (a === 'del') twice(b, () => { cloud.stop(); st = C.sanitize({ cfg: {}, log: Object.fromEntries(Object.entries(st.log).filter(([k]) => /^[LT]/.test(k))), score: st.score }); store(); location.hash = '#plan-edit'; });
     if (a === 'synOn') cloud.start().then(refresh);
     if (a === 'synOff') twice(b, () => { cloud.stop(); cloudMsg = ''; refresh(); });
     if (a === 'synDel') twice(b, () => cloud.remove().then(() => { cloudMsg = ''; refresh(); }, () => { cloudStatus('server'); }));
@@ -249,7 +271,7 @@
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
     i.onchange = async () => {
       let x = null; try { const f = i.files[0]; if (f.size < 5e5) x = C.sanitize(JSON.parse(await f.text())); } catch (e) {}
-      if (!x) { flash = T.resBad; return st ? view() : form(); }
+      if (!x) { flash = T.resBad; return planned() ? view() : form(); }
       await catalog(); x.cfg.t = stamp(st && st.cfg); st = st ? C.merge(st, x) : x; changed(); toSite(); flash = T.resOk; toMap();
     };
     i.click();
@@ -269,21 +291,21 @@
   // ---------- the form ----------
   const blank = () => ({ topics: [], star: [], skip: [], known: [], level: 'mid', start: today(), exam: '', days: [0, 1, 2, 3, 4], mins: 45, hour: '18:00', quick: false, auto: {} });
   function form() {
-    const c = st ? JSON.parse(JSON.stringify(st.cfg)) : Object.assign(blank(), { auto: { pre: true, rev: true, weak: true, done: true, mock: true } });
+    const old = planned(), c = old ? JSON.parse(JSON.stringify(st.cfg)) : Object.assign(blank(), { auto: { pre: true, rev: true, weak: true, done: true, mock: true } });
     const courses = S.COURSES.filter(k => k.key !== 'aid'), idsOf = k => k.subj.flatMap(g => g.ch), all = courses.flatMap(idsOf);
-    c.topics = c.topics.filter(id => all.includes(id));
+    c.topics = c.topics.filter(id => all.includes(id)); if (pre && all.includes(pre) && !c.topics.includes(pre)) c.topics.push(pre); pre = null;
     const chk = (n, v, on, label) => '<label class="pl-opt"><input type="checkbox" name="' + n + '" value="' + v + '"' + (on ? ' checked' : '') + '>' + esc(label) + '</label>';
     const fs = (t, note, inner) => '<fieldset><legend class="pl-h">' + esc(t) + '</legend>' + (note ? '<p class="pl-note">' + esc(note) + '</p>' : '') + inner + '</fieldset>';
-    let h = wrap(st ? T.editH : T.newH, T.lead) + (flash ? '<div class="pl-msg warn" role="status">' + esc(flash) + '</div>' : ''); flash = '';
-    if (!st && cloud.enabled) h += '<div class="pl-box">' + joinForm() + '</div>';
+    let h = wrap(old ? T.editH : T.newH, T.lead) + (flash ? '<div class="pl-msg warn" role="status">' + esc(flash) + '</div>' : ''); flash = '';
+    if (!old && cloud.enabled) h += '<div class="pl-box">' + joinForm() + '</div>';
     h += '<form class="pl-form" novalidate>' + fs(T.goal, '', '<div class="pl-row">' + courses.map(k => btn('g-' + k.key, T.gAll + S.cT(k))).join('') + btn('g-all', T.gBoth) + btn('g-none', T.gNone) + '</div>')
       + fs(T.topics, T.topicsP, courses.map(k => '<div class="pl-crs"><div><h4>' + esc(S.cT(k)) + '</h4><button type="button" class="pl-link" data-act="t-' + k.key + '"></button></div>' + k.subj.map(g => '<div class="pl-sub">' + esc(HE ? g.ht : g.t) + '</div>' + g.ch.map(id => '<div class="pl-top"><label><input type="checkbox" name="topic" value="' + id + '"><span class="id">' + esc(S.lab(id)) + '</span><span>' + esc(title(id)) + '</span></label><button type="button" class="pl-star" data-star="' + id + '" aria-label="' + esc(T.star + title(id)) + '">★</button></div>').join('')).join('') + '</div>').join('')
         + '<div class="pl-row" style="margin-top:.8rem">' + courses.map(k => chk('known', k.key, c.known.includes(k.key), T.known + ' ' + S.cT(k))).join('') + '</div><div id="plAdded"></div>')
       + fs(T.level, '', '<div class="pl-row">' + Object.keys(T.lv).map(v => '<label class="pl-opt"><input type="radio" name="level" value="' + v + '"' + (c.level === v ? ' checked' : '') + '>' + esc(T.lv[v]) + '</label>').join('') + '</div>')
       + fs(T.when, '', '<div class="pl-grid"><label class="pl-f">' + esc(T.exam) + '<input type="date" name="exam" min="' + C.addDays(today(), 1) + '" value="' + c.exam + '"><small>' + esc(T.examP) + '</small></label><label class="pl-f">' + esc(T.start) + '<input type="date" name="start" value="' + (c.start < today() ? today() : c.start) + '" min="' + today() + '"></label><label class="pl-f">' + esc(T.mins) + '<select name="mins">' + [...new Set([20, 30, 45, 60, 90, 120, 180, c.mins])].sort((a, b) => a - b).map(m => '<option value="' + m + '"' + (m === c.mins ? ' selected' : '') + '>' + m + esc(T.minU) + '</option>').join('') + '</select></label><label class="pl-f">' + esc(T.hour) + '<input type="time" name="hour" value="' + c.hour + '"><small>' + esc(T.hourP) + '</small></label></div><div class="pl-row" role="group" aria-label="' + esc(T.days) + '">' + T.dn.map((d, i) => chk('days', i, c.days.includes(i), d)).join('') + '</div>')
       + fs(T.autoH, T.autoP, '<div class="pl-auto">' + Object.keys(T.auto).map(k => '<label><input type="checkbox" name="auto" value="' + k + '"' + (c.auto[k] ? ' checked' : '') + '><b>' + esc(T.auto[k][0]) + '</b><small>' + esc(T.auto[k][1]) + '</small></label>').join('') + '<label><input type="checkbox" name="quick"' + (c.quick ? ' checked' : '') + '><b>' + esc(T.quick) + '</b><small>' + esc(T.quickP) + '</small></label></div>')
-      + '<div class="pl-sum"><p id="plPv" role="status"></p><div class="pl-row">' + (st ? '<a class="pl-btn" href="#plan">' + esc(T.cancel) + '</a>' : '') + '<button class="pl-btn pri">' + esc(st ? T.saveE : T.save) + '</button></div></div></form>'
-      + (st ? '' : '<p class="pl-note" style="margin-top:1rem">' + esc(T.bakP) + ' <button type="button" class="pl-link" data-act="res">' + esc(T.res) + '</button></p>');
+      + '<div class="pl-sum"><p id="plPv" role="status"></p><div class="pl-row">' + (old ? '<a class="pl-btn" href="#plan">' + esc(T.cancel) + '</a>' : '') + '<button class="pl-btn pri">' + esc(old ? T.saveE : T.save) + '</button></div></div></form>'
+      + (old ? '' : '<p class="pl-note" style="margin-top:1rem">' + esc(T.bakP) + ' <button type="button" class="pl-link" data-act="res">' + esc(T.res) + '</button></p>');
     const w = mount(h), f = w.querySelector('.pl-form'), draft = () => ({ v: 1, cfg: c, log: st ? st.log : seedLog(), score: st ? st.score : {} });
     const paint = () => {
       f.querySelectorAll('[name=topic]').forEach(i => { i.checked = c.topics.includes(i.value); });
@@ -332,27 +354,33 @@
   }
   // chapters finished before the map existed count as done, with one refresher each
   function seedLog() { const log = {}; cat.list.forEach(c => { if (S.Progress.has(c.id)) log['L:' + c.id] = { t: 1, d: today(), m: 0, on: true, old: true }; }); return log; }
+  const fresh = () => { const x = C.sanitize({ cfg: { topics: ['00'] } }); x.cfg.topics = []; x.log = seedLog(); return x; };
 
   // ---------- entry points used by index.html ----------
   async function page(sub) {
-    if (!st && sub !== 'edit') sub = 'edit';
-    if (!cat) { mount('<p class="loading">' + esc(T.load) + '</p>'); await catalog(); if (!here()) return; sub = location.hash === '#plan' && st ? '' : 'edit'; }
+    if (!planned() && sub !== 'edit') sub = 'edit';
+    if (!cat) { mount('<p class="loading">' + esc(T.load) + '</p>'); await catalog(); if (!here()) return; sub = location.hash === '#plan' && planned() ? '' : 'edit'; }
     if (st) fromSite();
     sub === 'edit' ? form() : view(); window.scrollTo(0, 0);
   }
   function home(main) {
     const at = main.querySelector('.course'); if (!at || main.querySelector('.pl-home')) return;
-    const d = document.createElement('section'); d.className = 'pl-home'; d.innerHTML = '<div><h2>' + esc(T.homeH) + '</h2><p>' + esc(T.homeP) + '</p></div><a class="pl-btn pri" href="#plan">' + esc(st ? T.homeOpen : T.homeGo) + '</a>'; at.before(d);
-    if (st) catalog().then(() => { if (!d.isConnected || !st) return; const p = C.schedule(st, cat, today()), x = p.days[0], n = x && x.d === today() ? x.tasks.length : 0; d.querySelector('p').textContent = n ? T.homeToday(n, x.used) : T.homeFree; });
+    const d = document.createElement('section'); d.className = 'pl-home'; d.innerHTML = '<div><h2>' + esc(T.homeH) + '</h2><p>' + esc(T.homeP) + '</p></div><a class="pl-btn pri" href="#map">' + esc(T.homeMap) + '</a><a class="pl-btn" href="#plan">' + esc(planned() ? T.homeOpen : T.homeGo) + '</a>'; at.before(d);
+    if (planned()) catalog().then(() => { if (!d.isConnected || !planned()) return; const p = C.schedule(st, cat, today()), x = p.days[0], n = x && x.d === today() ? x.tasks.length : 0; d.querySelector('p').textContent = n ? T.homeToday(n, x.used) : T.homeFree; });
   }
   function init(site) {
     S = site; st = read();
-    ['set', 'clear'].forEach(k => { const run = S.Progress[k]; S.Progress[k] = (...a) => { run(...a); fromSite(); }; });
+    ['set', 'clear'].forEach(k => { const run = S.Progress[k]; S.Progress[k] = (...a) => { run(...a); fromSite(k === 'clear'); }; });
     cloud = window.PlanSync.create({ read: () => st, merge: C.merge, check: C.sanitize, status: cloudStatus, write: x => { st = x; store(); toSite(); refresh(); } });
+    window.CourseMap.init({ S, HE, esc, fmt, tabs, mount, catalog, twice, today, ticked, topic, act, sync: () => cloud.enabled ? '<div class="pl-box pl-noprint" id="plSync">' + syncBox() + '</div>' : '',
+      cat: () => cat, stored: () => stored, isDone, score: id => (st && st.score[id]) || null,
+      plan: () => planned() ? { cfg: st.cfg, p: C.schedule(st, cat, today()) } : null,
+      add(id) { if (!planned()) { pre = id; location.hash = '#plan-edit'; return; } recfg({ topics: [...st.cfg.topics, id], skip: st.cfg.skip.filter(x => x !== id) }); refresh(); },
+      drop(id) { recfg({ topics: st.cfg.topics.filter(x => x !== id), star: st.cfg.star.filter(x => x !== id) }); refresh(); } });
     window.addEventListener('quiz-answer', onQuiz);
-    window.addEventListener('storage', e => { if (e.key === KEY) { st = read(); if (cat) here() && location.hash === '#plan' && (st ? refresh() : page()); } });
+    window.addEventListener('storage', e => { if (e.key === KEY) { st = read(); if (cat) location.hash === '#plan' && !planned() ? page() : refresh(); } });
     if (st) catalog().then(() => { fromSite(); if (cloud.enabled) cloud.sync(); });
     if (cloud.enabled) { window.addEventListener('online', () => cloud.sync()); document.addEventListener('visibilitychange', () => { if (st && cat) cloud.sync(); }); }
   }
-  window.Plan = { init, page, home, nav: T.nav };
+  window.Plan = { init, page, home, course: id => window.CourseMap.page(id), nav: T.nav };
 })();
