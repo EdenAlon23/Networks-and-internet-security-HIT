@@ -89,7 +89,7 @@ test('tracking without a plan is kept, an empty state is not, and a real plan wi
 });
 test('course map: both languages match, every topic exists in its chapter, stations are in order', () => {
   const fs = require('node:fs'), path = require('node:path'), he = require('../plan/course-he.js'), en = require('../plan/course-en.js'), dir = path.join(__dirname, '../ch');
-  const shape = m => ({ strands: Object.entries(m.strands).map(([k, s]) => [k, s.color]), stations: m.stations.map(s => [s.id, s.strand, s.pre, s.t.map(t => [t[0], t[3], t[4]]), s.can.length, s.trap.length, s.ask.length, (s.rec || []).length, !!s.lab]), ideas: m.ideas.map(i => i[2].map(x => x[0])) });
+  const shape = m => ({ strands: Object.entries(m.strands).map(([k, s]) => [k, s.color]), stations: m.stations.map(s => [s.id, s.strand, s.pre, s.t.map(t => [t[0], t[3], t[4]]), s.can.length, s.trap.length, s.ask.length, (s.rec || []).length, !!s.lab, !!s.date]), ideas: m.ideas.map(i => i[2].map(x => x[0])) });
   A.deepEqual(shape(he), shape(en));
   he.stations.forEach((s, i) => {
     s.pre.forEach(p => A.ok(he.stations.findIndex(x => x.id === p) < i, `${p} before ${s.id}`)); A.equal(new Set(s.t.map(t => t[0])).size, s.t.length);
