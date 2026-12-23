@@ -1,5 +1,5 @@
 /* The personal layer: tracking, the plan pages (#plan, #plan-edit), storage and the hooks into the rest of the site.
-   Planning rules live in core.js, cloud sync in sync.js and the course map (#map) in course.js. */
+   Planning rules live in core.js, accounts in cloud.js and account.js, the course map (#map) in course.js. */
 (function () {
   'use strict';
   const C = window.PlanCore, KEY = 'netsec-plan', HE = window.LANG === 'he';
@@ -25,11 +25,8 @@
     map: 'הנושאים שלי', mapP: 'קו מחבר נושא למה שנבנה עליו. מתחילים מלמעלה.', key: { done: 'הושלם', now: 'היום', weak: 'דורש חיזוק', base: 'נוסף כבסיס' }, nDone: 'הושלם', nWeak: p => 'ציון ' + p + ', דורש חיזוק', nNow: 'היום', nNo: 'אין מקום לפני המבחן',
     sched: 'לוח הזמנים', more: 'להצגת כל הימים', of: ' מתוך ', part: 'חלק ',
     k: { learn: 'לימוד', quick: 'סיכום ובוחן', review: 'חזרה: סיכום ובוחן', weak: p => 'חיזוק אחרי ציון ' + p, mock: 'תרגול מסכם: ' },
-    tools: 'תזכורות, גיבוי וסנכרון', calH: 'תזכורות ביומן', calP: 'קובץ עם כל ימי הלימוד ותזכורת רבע שעה לפני, ל-Google Calendar, Outlook או Apple. אם התכנית משתנה, הורידו קובץ חדש.', cal: 'הורדה ליומן', calT: 'לימוד רשתות ואבטחה',
+    tools: 'תזכורות וגיבוי', calH: 'תזכורות ביומן', calP: 'קובץ עם כל ימי הלימוד ותזכורת רבע שעה לפני, ל-Google Calendar, Outlook או Apple. אם התכנית משתנה, הורידו קובץ חדש.', cal: 'הורדה ליומן', calT: 'לימוד רשתות ואבטחה',
     bakH: 'גיבוי', bakP: 'התכנית וההתקדמות נשמרות בדפדפן הזה. קובץ גיבוי מעביר אותן למחשב אחר.', bak: 'הורדת גיבוי', res: 'טעינת גיבוי', resBad: 'הקובץ הזה לא גיבוי של התכנית.', resOk: 'הגיבוי נטען.',
-    synH: 'סנכרון בין מכשירים', synP: 'בלי הרשמה, בלי שם ובלי מייל. התכנית וההתקדמות מוצפנות בדפדפן לפני שהן נשלחות, ורק מי שמחזיק את הקוד יכול לפתוח אותן.', synOn: 'הפעלת סנכרון', synCode: 'הקוד שלכם. שמרו אותו: אי אפשר לשחזר אותו, וכל מי שמחזיק בו רואה ועורך את התכנית.', copy: 'העתקה', copied: 'הועתק', synOff: 'ניתוק המכשיר הזה', synDel: 'מחיקת העותק בענן',
-    join: 'יש לכם כבר קוד?', joinL: 'קוד סנכרון', joinGo: 'טעינה', joinBad: 'הקוד לא תקין. יש בו 20 אותיות וספרות.', joinNone: 'לא נמצאה תכנית עם הקוד הזה.', joinRep: 'התכנית שבענן תחליף את הבחירות במכשיר הזה. הסימונים משני המקומות יישמרו.',
-    st: { busy: 'מסנכרן…', ok: 'מסונכרן', offline: 'אין חיבור. נסנכרן כשיחזור.', quota: 'הסנכרון עמוס כרגע. ננסה שוב מאוחר יותר.', server: 'הסנכרון נכשל. הכול שמור במכשיר הזה.', gone: 'העותק בענן נמחק ממכשיר אחר. מה שיש במכשיר הזה נשאר.', conflict: 'הסנכרון נכשל. ננסה שוב.' },
     edit: 'עריכה', print: 'הדפסה', del: 'מחיקת התכנית', sure: 'ללחוץ שוב כדי לאשר', load: 'טוען…', noStore: 'הדפדפן חוסם שמירה, ולכן ההתקדמות תיעלם כשתסגרו את הדף. אפשר להוריד גיבוי מהתכנית.', tick: 'סימון כהושלם: '
   } : {
     nav: 'Learning map', eye: 'Learning map', tabs: ['Course map', 'My plan'], h1: 'My plan', newH: 'Build a personal plan', editH: 'Edit your plan',
@@ -53,15 +50,12 @@
     map: 'My topics', mapP: 'A line connects a topic to what builds on it. Start at the top.', key: { done: 'Done', now: 'Today', weak: 'Needs practice', base: 'Added as groundwork' }, nDone: 'Done', nWeak: p => 'Scored ' + p + ', needs practice', nNow: 'Today', nNo: 'Doesn’t fit before the exam',
     sched: 'Schedule', more: 'Show every day', of: ' of ', part: 'Part ',
     k: { learn: 'Study', quick: 'Summary and quiz', review: 'Review: summary and quiz', weak: p => 'Extra practice after scoring ' + p, mock: 'Final practice: ' },
-    tools: 'Reminders, backup and sync', calH: 'Calendar reminders', calP: 'A file with every study day and a reminder 15 minutes before, for Google Calendar, Outlook or Apple. If the plan changes, download a new file.', cal: 'Download for calendar', calT: 'Study networks and security',
+    tools: 'Reminders and backup', calH: 'Calendar reminders', calP: 'A file with every study day and a reminder 15 minutes before, for Google Calendar, Outlook or Apple. If the plan changes, download a new file.', cal: 'Download for calendar', calT: 'Study networks and security',
     bakH: 'Backup', bakP: 'Your plan and progress are saved in this browser. A backup file moves them to another computer.', bak: 'Download backup', res: 'Load backup', resBad: 'This file isn’t a plan backup.', resOk: 'Backup loaded.',
-    synH: 'Sync between devices', synP: 'No sign-up, name or email. Your plan and progress are encrypted in your browser before they are sent, and only someone with the code can open them.', synOn: 'Turn on sync', synCode: 'Your code. Keep it: it can’t be recovered, and anyone who has it can see and edit the plan.', copy: 'Copy', copied: 'Copied', synOff: 'Disconnect this device', synDel: 'Delete the cloud copy',
-    join: 'Already have a code?', joinL: 'Sync code', joinGo: 'Load', joinBad: 'That code isn’t valid. It has 20 letters and digits.', joinNone: 'No plan was found for this code.', joinRep: 'The cloud plan replaces the choices on this device. Ticks from both places are kept.',
-    st: { busy: 'Syncing…', ok: 'Synced', offline: 'No connection. It will sync when you’re back online.', quota: 'Sync is busy right now. It will try again later.', server: 'Sync failed. Everything is saved on this device.', gone: 'The cloud copy was deleted from another device. What’s on this device stays.', conflict: 'Sync failed. It will try again.' },
     edit: 'Edit', print: 'Print', del: 'Delete the plan', sure: 'Click again to confirm', load: 'Loading…', noStore: 'This browser blocks storage, so your progress disappears when you close the page. You can download a backup from your plan.', tick: 'Mark as done: '
   };
 
-  let S = null, cat = null, catP = null, st = null, cloud = null, cloudMsg = '', flash = '', stored = true, quiet = false, showAll = false, pre = null;
+  let S = null, cat = null, catP = null, st = null, cloud = null, flash = '', stored = true, quiet = false, showAll = false, pre = null;
   const planned = () => !!st && st.cfg.topics.length > 0; // without topics the state is tracking only
   const today = () => C.todayStr();
   const esc = s => S.esc(s);
@@ -85,7 +79,8 @@
   // reopening a chapter: its parts start over, and so do its topics unless only some were ticked
   function reopen(id) { mark('L:' + id, false, 0); keysOf('P', id).forEach(k => mark(k, false, 0)); if (allTicked(id)) keysOf('T', id).forEach(k => mark(k, false, 0)); }
   function fromSite(wipe) {
-    if (!st || quiet || !cat) return;
+    if (quiet || !cat) return;
+    if (!st) { if (!cloud.active()) return; st = fresh(); } // signed in: the site's own ticks are saved too
     let any = false;
     if (wipe) Object.keys(st.log).filter(k => k.startsWith('T:') && st.log[k].on).forEach(k => { mark(k, false, 0); any = true; });
     cat.list.forEach(c => {
@@ -131,7 +126,7 @@
   }
 
   // ---------- small view helpers ----------
-  const tabs = i => '<nav class="pl-tabs pl-noprint" aria-label="' + esc(T.eye) + '">' + ['#map', '#plan'].map((h, j) => '<a href="' + h + '"' + (i === j ? ' aria-current="page"' : '') + '>' + esc(T.tabs[j]) + '</a>').join('') + '</nav>';
+  const tabs = i => '<nav class="pl-tabs pl-noprint" aria-label="' + esc(T.eye) + '">' + ['#map', '#plan'].concat(cloud.enabled ? ['#account'] : []).map((h, j) => '<a href="' + h + '"' + (i === j ? ' aria-current="page"' : '') + '>' + esc(T.tabs[j] || window.Account.tab) + '</a>').join('') + '</nav>';
   const wrap = (h, lead, inner) => '<header class="top">' + tabs(1) + '<h1>' + esc(h) + '</h1>' + (lead ? '<p class="lead">' + esc(lead) + '</p>' : '') + (inner || '') + '</header>';
   const btn = (act, text, cls) => '<button type="button" class="pl-btn ' + (cls || '') + '" data-act="' + act + '">' + esc(text) + '</button>';
   function mount(html, cls) { S.stopPlayer(); S.setOn('map'); const w = document.createElement('div'); w.className = 'wrap ' + (cls || ''); w.innerHTML = html; S.main.innerHTML = ''; S.main.appendChild(w); return w; }
@@ -222,20 +217,12 @@
     }
     h += '<div class="pl-noprint"><h2 class="pl-h">' + esc(T.tools) + '</h2>'
       + (later.length && !past ? '<div class="pl-box"><h3>' + esc(T.calH) + '</h3><p class="pl-note">' + esc(T.calP) + '</p>' + btn('ics', T.cal) + '</div>' : '')
-      + (cloud.enabled ? '<div class="pl-box" id="plSync">' + syncBox() + '</div>' : '')
+      + window.Account.box()
       + '<div class="pl-box"><h3>' + esc(T.bakH) + '</h3><p class="pl-note">' + esc(T.bakP) + '</p><div class="pl-row">' + btn('bak', T.bak) + btn('res', T.res) + '</div></div>'
       + '<p>' + btn('del', T.del, 'bad') + '</p></div>';
     const w = mount(h); w._plan = plan; drawEdges(w, L.edges);
     w.addEventListener('click', act); w.addEventListener('change', e => { const k = e.target.dataset.key; if (k) toggle(k, e.target.checked, +e.target.dataset.m); });
   }
-  const syncState = () => '<span id="plSt" role="status" class="pl-note">' + esc(T.st[cloudMsg] || '') + '</span>';
-  function syncBox() {
-    const code = cloud.code();
-    return '<h3>' + esc(T.synH) + '</h3><p class="pl-note">' + esc(T.synP) + '</p>' + (code
-      ? '<p>' + esc(T.synCode) + '</p><div class="pl-row"><span class="pl-secret">' + esc(code) + '</span>' + btn('copy', T.copy) + syncState() + '</div><div class="pl-row" style="margin-top:.7rem">' + btn('synOff', T.synOff) + btn('synDel', T.synDel, 'bad') + '</div>'
-      : '<div class="pl-row">' + btn('synOn', T.synOn, 'pri') + syncState() + '</div>' + joinForm(true));
-  }
-  const joinForm = rep => '<form class="pl-join" style="margin-top:1rem"><label class="pl-f">' + esc(T.join) + (rep ? '<small>' + esc(T.joinRep) + '</small>' : '') + '<span class="pl-row"><input class="pl-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" aria-label="' + esc(T.joinL) + '" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX"><button class="pl-btn">' + esc(T.joinGo) + '</button></span></label><p class="pl-note" role="alert"></p></form>';
 
   function drawEdges(w, edges) {
     const map = w.querySelector('.pl-map'), svg = map.querySelector('svg'), at = {}; map.querySelectorAll('.pl-node').forEach(n => { at[n.dataset.id] = n; });
@@ -261,11 +248,7 @@
     if (a === 'ics') download('learning-map.ics', C.ics(plan, st.cfg, T.calT, t => { const i = info(t); return i.name + (i.sub ? ' (' + i.sub + ')' : '') + ', ' + t.m + T.minU; }, location.href.split('#')[0] + '#plan', new Date().toISOString().replace(/[-:]|\.\d+/g, '')), 'text/calendar;charset=utf-8');
     if (a === 'bak') download('learning-map-backup.json', JSON.stringify(st), 'application/json');
     if (a === 'res') restore();
-    if (a === 'del') twice(b, () => { cloud.stop(); st = C.sanitize({ cfg: {}, log: Object.fromEntries(Object.entries(st.log).filter(([k]) => /^[LT]/.test(k))), score: st.score }); store(); location.hash = '#plan-edit'; });
-    if (a === 'synOn') cloud.start().then(refresh);
-    if (a === 'synOff') twice(b, () => { cloud.stop(); cloudMsg = ''; refresh(); });
-    if (a === 'synDel') twice(b, () => cloud.remove().then(() => { cloudMsg = ''; refresh(); }, () => { cloudStatus('server'); }));
-    if (a === 'copy') { const done = () => { b.textContent = T.copied; }; navigator.clipboard && navigator.clipboard.writeText(cloud.code()).then(done, () => {}); }
+    if (a === 'del') twice(b, () => { Object.keys(st.log).filter(k => !/^[LT]/.test(k) && st.log[k].on).forEach(k => mark(k, false, 0)); st.cfg = Object.assign({}, st.cfg, { topics: [], star: [], skip: [], t: stamp(st.cfg) }); changed(); location.hash = '#plan-edit'; });
   }
   function restore() {
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
@@ -276,17 +259,6 @@
     };
     i.click();
   }
-  document.addEventListener('submit', async e => {
-    const f = e.target.closest('.pl-join'); if (!f) return; e.preventDefault();
-    const code = f.code.value, note = f.querySelector('[role=alert]'), b = f.querySelector('button'); if (!cloud.valid(code)) { note.textContent = T.joinBad; return; }
-    b.disabled = true; note.textContent = T.st.busy;
-    try {
-      const far = await cloud.peek(code); if (!far) { note.textContent = T.joinNone; return; }
-      await catalog(); if (st) st.cfg.t = 0; // the map behind the code wins over this device's choices
-      st = C.merge(st, far); store(); toSite(); await cloud.join(code); toMap();
-    } catch (x) { note.textContent = T.st[x.code] || T.st.server; } finally { b.disabled = false; }
-  });
-  function cloudStatus(s) { cloudMsg = s; const el = document.getElementById('plSt'); if (el) el.textContent = T.st[s] || ''; if (s === 'gone') refresh(); }
 
   // ---------- the form ----------
   const blank = () => ({ topics: [], star: [], skip: [], known: [], level: 'mid', start: today(), exam: '', days: [0, 1, 2, 3, 4], mins: 45, hour: '18:00', quick: false, auto: {} });
@@ -297,7 +269,6 @@
     const chk = (n, v, on, label) => '<label class="pl-opt"><input type="checkbox" name="' + n + '" value="' + v + '"' + (on ? ' checked' : '') + '>' + esc(label) + '</label>';
     const fs = (t, note, inner) => '<fieldset><legend class="pl-h">' + esc(t) + '</legend>' + (note ? '<p class="pl-note">' + esc(note) + '</p>' : '') + inner + '</fieldset>';
     let h = wrap(old ? T.editH : T.newH, T.lead) + (flash ? '<div class="pl-msg warn" role="status">' + esc(flash) + '</div>' : ''); flash = '';
-    if (!old && cloud.enabled) h += '<div class="pl-box">' + joinForm() + '</div>';
     h += '<form class="pl-form" novalidate>' + fs(T.goal, '', '<div class="pl-row">' + courses.map(k => btn('g-' + k.key, T.gAll + S.cT(k))).join('') + btn('g-all', T.gBoth) + btn('g-none', T.gNone) + '</div>')
       + fs(T.topics, T.topicsP, courses.map(k => '<div class="pl-crs"><div><h4>' + esc(S.cT(k)) + '</h4><button type="button" class="pl-link" data-act="t-' + k.key + '"></button></div>' + k.subj.map(g => '<div class="pl-sub">' + esc(HE ? g.ht : g.t) + '</div>' + g.ch.map(id => '<div class="pl-top"><label><input type="checkbox" name="topic" value="' + id + '"><span class="id">' + esc(S.lab(id)) + '</span><span>' + esc(title(id)) + '</span></label><button type="button" class="pl-star" data-star="' + id + '" aria-label="' + esc(T.star + title(id)) + '">★</button></div>').join('')).join('') + '</div>').join('')
         + '<div class="pl-row" style="margin-top:.8rem">' + courses.map(k => chk('known', k.key, c.known.includes(k.key), T.known + ' ' + S.cT(k))).join('') + '</div><div id="plAdded"></div>')
@@ -371,16 +342,19 @@
   function init(site) {
     S = site; st = read();
     ['set', 'clear'].forEach(k => { const run = S.Progress[k]; S.Progress[k] = (...a) => { run(...a); fromSite(k === 'clear'); }; });
-    cloud = window.PlanSync.create({ read: () => st, merge: C.merge, check: C.sanitize, status: cloudStatus, write: x => { st = x; store(); toSite(); refresh(); } });
-    window.CourseMap.init({ S, HE, esc, fmt, tabs, mount, catalog, twice, today, ticked, topic, act, sync: () => cloud.enabled ? '<div class="pl-box pl-noprint" id="plSync">' + syncBox() + '</div>' : '',
+    cloud = window.PlanCloud.create({ read: () => st, merge: C.merge, check: C.sanitize, lang: HE ? 'he' : 'en', on: () => window.Account.update(),
+      local: async () => { await catalog(); st ? fromSite() : (st = fresh()); return st; }, write: x => { st = x; store(); toSite(); refresh(); },
+      clear() { st = null; store(); quiet = true; try { S.Progress.clear(); } finally { quiet = false; } refresh(); } });
+    window.Account.init({ esc, tabs, mount, after() { const b = document.getElementById('plAcc'); if (b) b.outerHTML = window.Account.box(); } }, cloud);
+    window.CourseMap.init({ S, HE, esc, fmt, tabs, mount, catalog, twice, today, ticked, topic, act, account: () => window.Account.box(),
       cat: () => cat, stored: () => stored, isDone, score: id => (st && st.score[id]) || null,
       plan: () => planned() ? { cfg: st.cfg, p: C.schedule(st, cat, today()) } : null,
       add(id) { if (!planned()) { pre = id; location.hash = '#plan-edit'; return; } recfg({ topics: [...st.cfg.topics, id], skip: st.cfg.skip.filter(x => x !== id) }); refresh(); },
       drop(id) { recfg({ topics: st.cfg.topics.filter(x => x !== id), star: st.cfg.star.filter(x => x !== id) }); refresh(); } });
     window.addEventListener('quiz-answer', onQuiz);
     window.addEventListener('storage', e => { if (e.key === KEY) { st = read(); if (cat) location.hash === '#plan' && !planned() ? page() : refresh(); } });
-    if (st) catalog().then(() => { fromSite(); if (cloud.enabled) cloud.sync(); });
-    if (cloud.enabled) { window.addEventListener('online', () => cloud.sync()); document.addEventListener('visibilitychange', () => { if (st && cat) cloud.sync(); }); }
+    if (st) catalog().then(() => fromSite());
+    cloud.resume();
   }
-  window.Plan = { init, page, home, course: id => window.CourseMap.page(id), nav: T.nav };
+  window.Plan = { init, page, home, course: id => window.CourseMap.page(id), account: () => window.Account.page(), nav: T.nav };
 })();

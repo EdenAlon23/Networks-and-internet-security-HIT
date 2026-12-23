@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   test:
-    name: Engine, page, sync and database rules
+    name: Engine, page, accounts and database rules
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,4 +21,4 @@ jobs:
           java-version: 25
       - run: npm install --no-save --no-package-lock playwright@1.63.0 firebase-tools
       - run: npx playwright install --with-deps chromium
-      - run: npx firebase emulators:exec --project demo-plan --only firestore "node tests/plan-e2e.js"
+      - run: npx firebase emulators:exec --project demo-plan --only firestore,auth "node tests/plan-e2e.js"

@@ -1,14 +1,18 @@
 // Learning map in a real browser: node tests/plan-e2e.js (needs Playwright, like e2e.js)
-// Sync and access rules run against the Firestore emulator when FIRESTORE_EMULATOR_HOST is set; see docs/learning-map.md.
+// Accounts and access rules run against the Firebase emulators (FIRESTORE_EMULATOR_HOST and FIREBASE_AUTH_EMULATOR_HOST); see docs/learning-map.md.
+// Google's own sign-in window can't run in a test: the popup calls are replaced by the emulator's fake Google credential.
 // SHOTS=dir also saves screenshots.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
-const ROOT = path.join(__dirname, '..'), EMU = process.env.FIRESTORE_EMULATOR_HOST, SHOTS = process.env.SHOTS;
+const ROOT = path.join(__dirname, '..'), AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST, EMU = AUTH && process.env.FIRESTORE_EMULATOR_HOST, SHOTS = process.env.SHOTS;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const POPUP = `import * as F from './firebase-auth.js?real'; export * from './firebase-auth.js?real'; const c = () => F.GoogleAuthProvider.credential(window.__google);
+export const signInWithPopup = a => F.signInWithCredential(a, c()), linkWithPopup = u => F.linkWithCredential(u, c()), reauthenticateWithPopup = u => F.reauthenticateWithCredential(u, c());`;
 const server = http.createServer((q, r) => {
   const p = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!p.startsWith(ROOT)) { r.writeHead(403); return r.end(); }
-  if (p.endsWith('plan/config.js')) { r.writeHead(200, { 'Content-Type': TYPES['.js'] }); return r.end(EMU ? `window.PLAN_SYNC={projectId:'demo-plan',host:'http://${EMU}'}` : "window.PLAN_SYNC={projectId:''}"); }
+  if (p.endsWith('plan/config.js')) { r.writeHead(200, { 'Content-Type': TYPES['.js'] }); return r.end(EMU ? `window.PLAN_CLOUD={projectId:'demo-plan',apiKey:'x',authDomain:'localhost',host:'http://${EMU}',authHost:'http://${AUTH}'}` : "window.PLAN_CLOUD={}"); }
+  if (EMU && p.endsWith('firebase-auth.js') && !q.url.includes('real')) { r.writeHead(200, { 'Content-Type': TYPES['.js'] }); return r.end(POPUP); }
   fs.readFile(p, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' }); r.end(e ? '' : b); });
 });
 const fails = []; let n = 0;
@@ -85,30 +89,75 @@ const NOW = new Date('2027-01-03T09:00:00');
     await p.goto(B + '#map-03'); await p.waitForSelector('.cm-node.mine'); for (const w of [768, 1000, 1200, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(80); const hit = await p.evaluate(() => { const l = [...document.querySelectorAll('.cm-node')].map(e => [e.dataset.st, e.getBoundingClientRect()]), x = []; l.forEach(([a, r], i) => l.slice(i + 1).forEach(([b, q]) => { if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) x.push(a + ' ' + b); })); return x; }); ok(`${lang} ${scheme}: stations don't overlap at ${w}px`, !hit.length && await wide(p) <= 1, hit); }
     await shot(p, `course-${lang}-${scheme}`, true); await p.goto(B + '#home'); await p.waitForTimeout(200); await shot(p, `home-${lang}-${scheme}`);
   }
-  if (!EMU) console.log('  skip sync and access rules: FIRESTORE_EMULATOR_HOST is not set');
+  if (!EMU) console.log('  skip accounts and access rules: the Firebase emulators are not running');
   else {
-    const R = `http://${EMU}/v1/projects/demo-plan/databases/(default)/documents`, a = await open('en'); await build(a, ['n01', 'n06']);
-    let sent = ''; a.on('request', r => { sent += r.url() + (r.postData() || ''); });
-    await a.click('[data-act=synOn]'); await a.waitForSelector('.pl-secret'); await a.waitForFunction(() => /Synced/.test((document.querySelector('#plSt') || {}).textContent)); const code = await a.textContent('.pl-secret'); await shot(a, 'sync-en', true);
-    ok('neither the code nor the plan leaves the browser readable', !sent.includes(code) && !sent.includes(code.replace(/-/g, '')) && !/topics|2027-02-10/.test(sent) && /commit/.test(sent));
-    const b = await open('he'); await b.goto(B + '#plan'); await b.waitForSelector('.pl-join'); await b.fill('[name=code]', 'abc'); await b.click('.pl-join button'); ok('a bad code is refused', /לא תקין/.test(await b.textContent('.pl-join [role=alert]')));
-    await b.fill('[name=code]', 'AAAA-AAAA-AAAA-AAAA-AAAA'); await b.click('.pl-join button'); await b.waitForFunction(() => /לא נמצאה/.test(document.querySelector('.pl-join [role=alert]').textContent)); ok('an unknown code finds nothing', true);
-    await b.fill('[name=code]', code.toLowerCase().replace(/-/g, ' ')); await b.click('.pl-join button'); await b.waitForSelector('.pl-map'); ok('the code opens the map on a second device', (await state(b)).cfg.topics.join() === 'n01,n06');
-    // both devices change something while apart
-    await a.context().setOffline(true); await a.locator('.pl-tasks input').first().click(); const ka = Object.keys((await state(a)).log); await a.waitForFunction(() => /No connection/.test(document.querySelector('#plSt').textContent), null, { timeout: 8000 }); ok('offline is reported and the tick is kept', ka.length > 0);
-    await b.goto(B + '#ch-n06'); await b.click('.done-btn'); await b.waitForTimeout(3600); await a.context().setOffline(false); await a.waitForSelector('.pl-node.done[data-id="n06"]', { timeout: 8000 }); await a.waitForTimeout(300); await b.goto(B + '#home'); await b.goto(B + '#plan'); await b.reload(); await b.waitForTimeout(1200);
-    const sa = await state(a), sb = await state(b); ok('ticks from both devices end up on both', ka.every(k => sb.log[k] && sb.log[k].on) && sa.log['L:n06'].on, [Object.keys(sa.log), Object.keys(sb.log)]);
-    // rules
-    const id = 'a'.repeat(64), name = 'projects/demo-plan/databases/(default)/documents/plans/', put = (i, fields, t = true) => fetch(R + ':commit', { method: 'POST', body: JSON.stringify({ writes: [{ update: { name: name + i, fields }, ...(t ? { updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] } : {}) }] }) }).then(r => r.status), d = { stringValue: 'x' };
-    ok('rules: a valid write passes', await put(id, { d }) === 200); ok('rules: listing is denied', (await fetch(R + '/plans')).status === 403);
-    ok('rules: queries are denied', (await fetch(R + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'plans' }] } }) })).status === 403);
-    ok('rules: short ids are denied', await put('abc', { d }) === 403); ok('rules: extra fields are denied', await put(id, { d, x: d }) === 403); ok('rules: oversized data is denied', await put(id, { d: { stringValue: 'x'.repeat(150001) } }) === 403); ok('rules: a client-made time is denied', await put(id, { d, t: { timestampValue: '2030-01-01T00:00:00Z' } }, false) === 403);
-    ok('rules: other collections are denied', (await fetch(R + '/users/' + id)).status === 403);
-    // tracking without a plan syncs too
-    const c = await open('en'); await c.goto(B + '#map-02'); await c.waitForSelector('.cm-topics'); await c.locator('.cm-topics input').first().click(); await c.click('[data-act=synOn]'); await c.waitForFunction(() => /Synced/.test((document.querySelector('#plSt') || {}).textContent));
-    const e = await open('he'); await e.goto(B + '#plan'); await e.waitForSelector('.pl-join'); await e.fill('[name=code]', await c.textContent('.pl-secret')); await e.click('.pl-join button'); await e.waitForSelector('.cm-node[aria-current]'); await e.goto(B + '#map-02'); await e.waitForFunction(() => /OSINT/.test(document.querySelector('.cm-st h2').textContent)); ok('tracking without a plan opens on a second device', await e.locator('.cm-topics input:checked').count() === 1);
-    // delete in the cloud
-    await a.click('[data-act=synDel]'); await a.click('[data-act=synDel]'); await a.waitForSelector('[data-act=synOn]'); await b.reload(); await b.waitForSelector('[data-act=synOn]', { timeout: 8000 }); ok('deleting the cloud copy disconnects both devices and keeps their maps', !!(await state(a)) && !!(await state(b)));
+    const R = `http://${EMU}/v1/projects/demo-plan/databases/(default)/documents`, IDT = `http://${AUTH}/identitytoolkit.googleapis.com/v1/accounts`, OOB = `http://${AUTH}/emulator/v1/projects/demo-plan/oobCodes`;
+    await fetch(`http://${AUTH}/emulator/v1/projects/demo-plan/accounts`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } }); await fetch(`http://${EMU}/emulator/v1/projects/demo-plan/databases/(default)/documents`, { method: 'DELETE' }); // start empty
+    const google = (p, email) => p.evaluate(e => { window.__google = JSON.stringify({ sub: 'g-' + e, email: e, email_verified: true, name: 'Test Student' }); }, email);
+    const account = async p => { await p.goto(B + '#account'); await p.waitForSelector('.ac [data-do], .ac form'); }, msg = p => p.textContent('.ac .pl-msg'), says = (p, re) => p.waitForFunction(r => new RegExp(r).test((document.querySelector('.ac .pl-msg') || {}).textContent), re.source);
+    const mailForm = async (p, email, pass, reg) => { await account(p); if (reg && !(await p.$('.ac [autocomplete=new-password]'))) await p.click('[data-do=mode]'); await p.fill('.ac [name=email]', email); await p.fill('.ac [name=pass]', pass); await p.click('[data-f=mail] button'); };
+    const saved = p => p.waitForFunction(() => /saved to your account|שמור בחשבון/.test((document.querySelector('#plAcc, .ac') || {}).textContent) && !!document.querySelector('#acBtn.on'));
+    const openLink = async (email, more = '') => { const l = (await (await fetch(OOB)).json()).oobCodes.filter(c => c.email === email).pop(); await fetch(l.oobLink + more); return l; };
+
+    // e-mail and password; the progress already in the browser moves into the account
+    const a = await open('en'), out = []; a.on('request', r => { if (!r.url().startsWith(B)) out.push(r.url()); });
+    await build(a, ['n01', 'n06']); await a.goto(B + '#map'); await a.waitForSelector('#plAcc'); ok('signed out: nothing is sent anywhere and the sign-in code is not loaded', !out.filter(u => !/fonts\./.test(u)).length && !(await a.evaluate(() => performance.getEntriesByType('resource').some(r => /firebase-auth/.test(r.name)))), out);
+    await account(a); await shot(a, 'account-out-en', true); ok('Apple is hidden until it is set up', !(await a.$('[data-v="apple.com"]')));
+    await mailForm(a, 'dana@example.com', 'short', true); ok('a short password is refused', /8 characters/.test(await msg(a)));
+    await a.fill('.ac [name=pass]', 'correct horse 1'); await a.click('[data-f=mail] button'); await a.waitForSelector('[data-do=verified]'); await shot(a, 'account-verify-en', true);
+    await a.click('[data-do=verified]'); await says(a, /isn’t confirmed/); ok('nothing is saved before the e-mail is confirmed', !(await a.$('#acBtn.on')) && !out.some(u => u.includes(EMU)));
+    ok('the confirmation message was sent', (await openLink('dana@example.com')).requestType === 'VERIFY_EMAIL');
+    await a.click('[data-do=verified]'); await saved(a); await shot(a, 'account-in-en', true); ok('the existing plan is attached to the account', (await state(a)).cfg.topics.join() === 'n01,n06');
+
+    // second device: clean browser gets everything without a question
+    const b = await open('he'); await mailForm(b, 'dana@example.com', 'wrong password'); await says(b, /לא נכונים/); ok('a wrong password is refused', true);
+    await b.fill('.ac [name=pass]', 'correct horse 1'); await b.click('[data-f=mail] button'); await saved(b); ok('a second device gets the plan', (await state(b)).cfg.topics.join() === 'n01,n06');
+    await a.goto(B + '#plan'); await a.waitForSelector('.pl-tasks'); await a.context().setOffline(true); await a.locator('.pl-tasks input').first().click(); const ka = Object.keys((await state(a)).log);
+    await a.waitForFunction(() => /No connection/.test(document.querySelector('#plAcc').textContent)); ok('offline is reported and the tick is kept', ka.length > 0);
+    await b.goto(B + '#ch-n06'); await b.click('.done-btn'); await b.waitForTimeout(3800); await a.context().setOffline(false); await a.waitForSelector('.pl-node.done[data-id="n06"]'); await a.waitForTimeout(300); await b.reload(); await b.waitForFunction(k => { const s = JSON.parse(localStorage.getItem('netsec-plan')); return k.every(x => s.log[x] && s.log[x].on); }, ka);
+    ok('ticks from both devices end up on both, also after a reload', (await state(a)).log['L:n06'].on);
+
+    // several ways into one account
+    await google(b, 'dana@example.com'); await account(b); await b.click('[data-do=link][data-v="google.com"]'); await b.waitForSelector('[data-do=unlink][data-v="google.com"]'); await shot(b, 'account-in-he', true);
+    const g = await open('en'); await account(g); await google(g, 'dana@example.com'); await g.click('[data-do=popup]'); await saved(g); ok('Google opens the same account after linking', (await state(g)).cfg.topics.join() === 'n01,n06');
+    await account(g); await g.click('[data-do=unlink][data-v="google.com"]'); await g.waitForSelector('[data-do=link]'); ok('the last way to sign in cannot be removed', !(await g.$('[data-do=unlink]')));
+
+    // someone else on a browser that has progress
+    const c = await open('en'); await c.goto(B + '#map-02'); await c.waitForSelector('.cm-topics'); await c.locator('.cm-topics input').first().click(); const t0 = Object.keys((await state(c)).log)[0];
+    await account(c); await google(c, 'dana@example.com'); await c.click('[data-do=popup]'); await c.waitForSelector('[data-do=drop]'); await shot(c, 'account-choose-en', true); ok('progress on both sides: the student is asked first', !(await c.$('#acBtn.on')));
+    await c.click('[data-do=drop]'); await saved(c); let s = await state(c); ok('"only the account" drops this browser’s progress', !s.log[t0] && s.cfg.topics.join() === 'n01,n06');
+    await account(c); await c.click('[data-do=leave]'); await c.waitForSelector('[data-f=mail]'); ok('signing out clears this browser', !(await state(c)) && !(await c.evaluate(() => localStorage.getItem('netsec-account') || (localStorage.getItem('netsec-done') || '').replace(/[[\]{}]/g, ''))));
+    await google(c, 'noa@example.com'); await c.click('[data-do=popup]'); await saved(c); s = await state(c); ok('the next student does not get the previous one’s progress', !s || (!s.cfg.topics.length && !Object.keys(s.log).length), s);
+    await c.goto(B + '#ch-01'); await c.click('.done-btn'); await c.goto(B + '#map'); await c.waitForSelector('#plAcc'); await c.waitForTimeout(3500); await saved(c); ok('a chapter tick alone is saved to the account', (await state(c)).log['L:01'].on);
+    const d = await open('en'); await d.goto(B + '#map-02'); await d.waitForSelector('.cm-topics'); await d.locator('.cm-topics input').first().click(); await account(d); await google(d, 'noa@example.com'); await d.click('[data-do=popup]'); await d.click('[data-do=keep]'); await saved(d); s = await state(d); ok('"add to my account" keeps both', s.log[t0].on && s.log['L:01'].on);
+
+    await account(d); await d.click('[data-do=setpass]'); await says(d, /set a password/); await openLink('noa@example.com', '&newPassword=battery%20staple%202');
+    const h = await open('en'); await mailForm(h, 'noa@example.com', 'battery staple 2'); await saved(h); await account(h); ok('a password can be added to a Google account', !(await h.$('[data-do=setpass]')) && (await state(h)).log['L:01'].on);
+    await h.click('[data-do=leave]'); await h.waitForSelector('[data-f=mail]'); await google(h, 'noa@example.com'); await h.click('[data-do=popup]'); await saved(h); ok('and Google still opens the same account', (await state(h)).log['L:01'].on);
+
+    // deleting the plan must not come back from the account
+    await b.goto(B + '#plan'); await b.waitForSelector('[data-act=del]'); await b.click('[data-act=del]'); await b.click('[data-act=del]'); await b.waitForSelector('.pl-form'); await b.waitForTimeout(3800); await g.reload(); await g.waitForFunction(() => JSON.parse(localStorage.getItem('netsec-plan')).cfg.topics.length === 0); ok('a deleted plan is deleted on the other devices, and chapter ticks stay', (await state(g)).log['L:n06'].on);
+
+    // password reset doesn't reveal who has an account
+    const e = await open('en'); await account(e); await e.click('[data-do=forgot]'); await says(e, /Enter your e-mail/); await e.fill('.ac [name=email]', 'nobody@example.com'); await e.click('[data-do=forgot]'); await says(e, /If there is an account/); const m1 = await msg(e); await e.fill('.ac [name=email]', 'dana@example.com'); await e.click('[data-do=forgot]'); await says(e, /If there is an account/); ok('password reset says the same with and without an account', m1 === await msg(e));
+
+    // rules, with real tokens
+    const token = async (email, verified) => { const j = await (await fetch(IDT + ':signUp?key=x', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: 'long enough 3', returnSecureToken: true }) })).json(); if (!verified) return j; await fetch(IDT + ':sendOobCode?key=x', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestType: 'VERIFY_EMAIL', idToken: j.idToken }) }); await openLink(email); return Object.assign(j, await (await fetch(IDT + ':signInWithPassword?key=x', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: 'long enough 3', returnSecureToken: true }) })).json()); };
+    const u = await token('u@example.com', true), v = await token('v@example.com', false), x = { stringValue: 'x' }, H = k => k ? { Authorization: 'Bearer ' + k.idToken } : {};
+    const put = (k, id, fields, t = true) => fetch(R + ':commit', { method: 'POST', headers: H(k), body: JSON.stringify({ writes: [{ update: { name: 'projects/demo-plan/databases/(default)/documents/accounts/' + id, fields }, ...(t ? { updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] } : {}) }] }) }).then(r => r.status);
+    const read = (k, p) => fetch(R + p, { headers: H(k) }).then(r => r.status), query = k => fetch(R + ':runQuery', { method: 'POST', headers: H(k), body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'accounts' }] } }) }).then(r => r.status);
+    ok('rules: a student writes and reads their own document', await put(u, u.localId, { d: x }) === 200 && await read(u, '/accounts/' + u.localId) === 200);
+    ok('rules: another student can’t read, write or delete it', await read(await token('w@example.com', true), '/accounts/' + u.localId) === 403 && await put(u, v.localId, { d: x }) === 403 && (await fetch(R + '/accounts/' + u.localId, { method: 'DELETE', headers: H(v) })).status === 403);
+    ok('rules: signed out is denied', await read(null, '/accounts/' + u.localId) === 403 && await put(null, u.localId, { d: x }) === 403); ok('rules: an unconfirmed e-mail is denied', await put(v, v.localId, { d: x }) === 403);
+    ok('rules: listing and queries are denied', await read(u, '/accounts') === 403 && await query(u) === 403); ok('rules: other collections are denied', await read(u, '/users/' + u.localId) === 403);
+    ok('rules: extra fields, oversized data and client-made times are denied', await put(u, u.localId, { d: x, x }) === 403 && await put(u, u.localId, { d: { stringValue: 'x'.repeat(150001) } }) === 403 && await put(u, u.localId, { d: x, t: { timestampValue: '2030-01-01T00:00:00Z' } }, false) === 403);
+
+    // deleting the account
+    await google(g, 'dana@example.com'); await account(g); await g.click('[data-f=del] button'); await says(g, /was deleted/); ok('deleting the account keeps the progress in this browser', (await state(g)).log['L:n06'].on && !(await g.$('#acBtn.on')));
+    await b.goto(B + '#account'); await b.reload(); await b.waitForSelector('[data-f=mail]'); await b.waitForTimeout(600); ok('the other device is signed out and keeps its progress', !(await b.$('#acBtn.on')) && (await state(b)).log['L:n06'].on);
+    await mailForm(e, 'dana@example.com', 'battery staple 2'); await says(e, /is wrong/); ok('a deleted account can’t be opened', true);
+    await mailForm(e, 'solo@example.com', 'long enough 4', true); await e.waitForSelector('[data-do=verified]'); await e.fill('[data-f=del] [name=pass]', 'long enough 4'); await e.click('[data-f=del] button'); await says(e, /was deleted/); ok('an unconfirmed account can be deleted with its password', true);
+    for (const w of [320, 390]) for (const lang of ['en', 'he']) { const p = await open(lang, { viewport: { width: w, height: 760 }, hasTouch: true, isMobile: true }); await account(p); ok(`${lang}: the account page fits ${w}px`, await wide(p) <= 1, await wide(p)); await shot(p, `account-${lang}-${w}`, true); }
   }
   ok('no JavaScript errors', !errors.length, errors.slice(0, 3));
   await browser.close(); server.close(); console.log(`\n${n - fails.length} passed, ${fails.length} failed`); process.exit(fails.length ? 1 : 0);

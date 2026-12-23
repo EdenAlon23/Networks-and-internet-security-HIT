@@ -12,7 +12,7 @@
     learn: 'מה ללמוד, לפי הסדר', read: 'קריאה', readOn: 'קריאה על ', slides: 'שקפים ', can: 'בסוף התחנה צריך לדעת', rec: 'דגשים מהשיעור', trapH: 'איפה מתבלבלים', trap: 'טעות: ', ask: 'בדיקה עצמית', chapter: 'לפרק המלא', quiz: 'לבוחן',
     prev: 'הקודמת: ', next: 'הבאה: ', ideas: 'שישה רעיונות שחוזרים בכל הקורס', ideasP: 'אם מבינים אותם, חלק גדול מהתקיפות וההגנות נראה כמו וריאציה על אותו נושא.',
     score: p => 'הציון האחרון שלכם בבוחן: ' + p, add: 'הוספה לתכנית שלי', drop: 'הסרה מהתכנית', inPlan: 'בתכנית שלכם', base: 'בתכנית שלכם, כבסיס לנושאים שבחרתם', on: d => '. הלימוד מתוכנן ל-' + d, onToday: '. הלימוד מתוכנן להיום', done: '. הפרק הושלם',
-    foot: 'המפה בנויה על עשר מצגות הקורס. מתוך 8 הקלטות של השיעורים שולבה עד עכשיו אחת: דואר אלקטרוני ו-Firewalls. ההתקדמות נשמרת בדפדפן הזה בלבד, אלא אם הפעלתם סנכרון.', noStore: 'הדפדפן חוסם שמירה, ולכן הסימונים ייעלמו כשתסגרו את הדף.', load: 'טוען…', fail: 'המפה לא נטענה. רעננו את הדף כדי לנסות שוב.'
+    foot: 'המפה בנויה על עשר מצגות הקורס. מתוך 8 הקלטות של השיעורים שולבה עד עכשיו אחת: דואר אלקטרוני ו-Firewalls. ההתקדמות נשמרת בדפדפן הזה בלבד, אלא אם התחברתם לחשבון.', noStore: 'הדפדפן חוסם שמירה, ולכן הסימונים ייעלמו כשתסגרו את הדף.', load: 'טוען…', fail: 'המפה לא נטענה. רעננו את הדף כדי לנסות שוב.'
   } : {
     h1: 'Network security learning map', lead: 'The course is one cable with four pairs. Each pair is a track, and each station on it is a topic from the lectures. Pick a station to see what to learn there and in what order, and tick what you’ve learned.',
     map: 'Station map', count: (n, all, st) => n ? n + ' of ' + all + ' topics' : all + ' topics in ' + st + ' stations', start: 'Start with ', go: 'Continue with ', all: 'Every station is done. Time for the self-check questions.',
@@ -21,7 +21,7 @@
     learn: 'What to learn, in order', read: 'Read', readOn: 'Read about ', slides: 'Slides ', can: 'By the end you should be able to', rec: 'Emphasized in class', trapH: 'Common mistakes', trap: 'Mistake: ', ask: 'Check yourself', chapter: 'Full chapter', quiz: 'Quiz',
     prev: 'Previous: ', next: 'Next: ', ideas: 'Six ideas that keep coming back', ideasP: 'Once you understand them, many of the attacks and defenses look like variations on the same theme.',
     score: p => 'Your last quiz score: ' + p, add: 'Add to my plan', drop: 'Remove from my plan', inPlan: 'In your plan', base: 'In your plan, as groundwork for the topics you chose', on: d => '. Planned for ' + d, onToday: '. Planned for today', done: '. Chapter done',
-    foot: 'The map is built on the course’s ten slide decks. One of the 8 lesson recordings is included so far: e-mail and firewalls. Your progress is saved in this browser only, unless you turned on sync.', noStore: 'This browser blocks storage, so your ticks disappear when you close the page.', load: 'Loading…', fail: 'The map didn’t load. Refresh the page to try again.'
+    foot: 'The map is built on the course’s ten slide decks. One of the 8 lesson recordings is included so far: e-mail and firewalls. Your progress is saved in this browser only, unless you sign in to an account.', noStore: 'This browser blocks storage, so your ticks disappear when you close the page.', load: 'Loading…', fail: 'The map didn’t load. Refresh the page to try again.'
   };
   let X = null, M = null, by = {}, root = null, cur = null;
   const $ = s => root.querySelector(s);
@@ -139,7 +139,6 @@
     $('.cm-next').innerHTML = '<b>' + X.esc(T.count(n, all, M.stations.length)) + '</b><div class="cm-bar"><i style="width:' + n / all * 100 + '%"></i></div>' + (nx ? link(nx, (n ? T.go : T.start) + nx.name) : X.esc(T.all)) + (X.stored() ? '' : '<p>' + X.esc(T.noStore) + '</p>');
     root.querySelectorAll('[data-t]').forEach(b => { b.checked = X.ticked(cur.id, b.dataset.t); });
     const sc = X.score(cur.id); $('.cm-plan').innerHTML = (sc ? '<p>' + X.esc(T.score(sc.p)) + '</p>' : '') + planLine(cur, o);
-    const y = $('#plSync'); if (y && !(document.activeElement.matches('input') && y.contains(document.activeElement))) y.outerHTML = X.sync();
   }
 
   async function page(id) {
@@ -157,7 +156,7 @@
       + '<nav class="cm-map" aria-label="' + X.esc(T.map) + '"><svg aria-hidden="true"></svg>' + M.stations.map(s => '<a class="cm-node ' + color(s) + '" data-st="' + s.id + '" href="#map-' + s.id + '">' + tx(s.short) + '<small></small></a>').join('') + '</nav>'
       + '<div class="cm-st" tabindex="-1"></div>'
       + '<div class="cm-ideas"><h2>' + X.esc(T.ideas) + '</h2><p class="pl-note">' + X.esc(T.ideasP) + '</p>' + M.ideas.map(([t, d, l]) => '<div class="cm-idea"><div><h3>' + tx(t) + '</h3><p>' + tx(d) + '</p></div><ol>' + l.map(([id, x]) => '<li class="' + color(by[id]) + '"><a href="#map-' + id + '"><b>' + tx(by[id].short) + '</b><span>' + tx(x) + '</span></a></li>').join('') + '</ol></div>').join('') + '</div>'
-      + X.sync() + '<p class="pl-note">' + X.esc(T.foot) + '</p>', 'cm');
+      + X.account() + '<p class="pl-note">' + X.esc(T.foot) + '</p>', 'cm');
     root.addEventListener('change', e => { const t = e.target.dataset.t; if (t) X.topic(cur.id, t, e.target.checked); });
     root.addEventListener('click', e => { const b = e.target.closest('[data-plan]'); if (!b) return X.act(e); X[b.dataset.plan](cur.id); const again = $('[data-plan]'); if (again) again.focus(); });
     const r = root, ro = new ResizeObserver(() => { r.isConnected ? r === root && draw() : ro.disconnect(); }); ro.observe($('.cm-map'));

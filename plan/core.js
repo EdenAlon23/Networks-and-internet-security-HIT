@@ -192,7 +192,7 @@
     Object.keys(x.log && typeof x.log === 'object' ? x.log : {}).slice(0, 1500).forEach(k => { const e = x.log[k]; if (!KEY.test(k) || !e || !isDate(e.d)) return; st.log[k] = { t: num(e.t, 0, 9e15, 0), d: e.d, m: num(e.m, 0, 600, 0), on: !!e.on }; if (e.old) st.log[k].old = true; });
     Object.keys(x.score && typeof x.score === 'object' ? x.score : {}).slice(0, 99).forEach(k => { const e = x.score[k]; if (ID.test(k) && e && isDate(e.d)) st.score[k] = { t: num(e.t, 0, 9e15, 0), d: e.d, p: num(e.p, 0, 100, 0) }; });
     // no topics = no plan, only personal tracking on the course map
-    return topics.length || Object.keys(st.log).length || Object.keys(st.score).length ? st : null;
+    return topics.length || Object.keys(st.log).length || Object.keys(st.score).length || st.cfg.t ? st : null; // a dated empty choice means the plan was deleted
   }
   // last write wins per entry, so two devices that both worked offline keep both sets of ticks
   const newer = (a, b) => !a ? b : !b ? a : a.t !== b.t ? (a.t > b.t ? a : b) : (JSON.stringify(a) >= JSON.stringify(b) ? a : b);

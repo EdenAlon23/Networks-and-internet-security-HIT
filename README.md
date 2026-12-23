@@ -46,8 +46,9 @@ Every security chapter opens with a "Before you start" box linking to the networ
 - **153 practice questions** with explanations: a quiz at the end of every topic chapter, and a practice page that builds mixed sets per chapter or per course.
 - **A summary for every chapter** (English and Hebrew): the big idea, the key points with links to each section, and what to remember for the exam. A "Chapter summary" button opens it from each chapter, and the summaries page shows a whole course at once, ready to print as a revision booklet.
 - **Course map with personal tracking** (`#map`). The whole security course on one map: 12 stations and 123 topics in order, with prerequisites, common mistakes and self-check questions. Every student ticks topics on their own copy, and chapter ticks and quiz scores show up on it.
-- **Personal plan** (`#plan`). Pick topics on the map or in a form, add an exam date and study days, and get a daily schedule. It adds the groundwork each topic builds on, moves missed days, plans spaced reviews, reacts to quiz scores, and exports to a calendar. Saved in the browser, with optional encrypted sync between devices and no account. Details and setup: [docs/learning-map.md](docs/learning-map.md).
-- **Study progress tracker.** Mark any chapter as done (button under the title and at the end). Finished chapters get a check in the side menu, and the home page shows a progress bar per course. Progress is stored in your browser's `localStorage` only, syncs between open tabs, and can be reset from the home page.
+- **Personal plan** (`#plan`). Pick topics on the map or in a form, add an exam date and study days, and get a daily schedule. It adds the groundwork each topic builds on, moves missed days, plans spaced reviews, reacts to quiz scores, and exports to a calendar. Saved in the browser. Details and setup: [docs/learning-map.md](docs/learning-map.md).
+- **Optional accounts** (`#account`). Students can sign in with Google or e-mail to keep their progress on every device, connect both to one account, and delete it at any time. Hidden until a free Firebase project is connected.
+- **Study progress tracker.** Mark any chapter as done (button under the title and at the end). Finished chapters get a check in the side menu, and the home page shows a progress bar per course. Progress is stored in your browser's `localStorage`, and in your account if you sign in. It syncs between open tabs, and can be reset from the home page.
 - **Instant search** across both courses and all animations (press `/`).
 - **English / עברית switch** in the top bar. Technical terms, protocol names and header field names stay in English.
 - Responsive layout with light and dark themes.
@@ -70,7 +71,7 @@ anim-net.js    networks-course scenarios (English + Hebrew narration)
 anim-he.js     Hebrew titles and narration for the security animations
 quiz.js        question bank (English + Hebrew) and quiz engine
 summaries.js   chapter summaries (English + Hebrew)
-plan/          learning map: course map, personal plan, sync, database rules
+plan/          learning map: course map, personal plan, accounts, database rules
 ch/*.html      one HTML fragment per chapter (English)
 ch/he/*.html   the same chapters in Hebrew
 ```

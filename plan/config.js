@@ -1,3 +1,4 @@
-/* Cloud sync for the learning map (optional). Fill in the Firebase project id to turn it on: see docs/learning-map.md.
-   The project id is public by design. Access is controlled by plan/firestore.rules, not by hiding it. */
-window.PLAN_SYNC = { projectId: '' };
+/* Accounts and cloud save (optional). Fill in the three values from the Firebase console to turn them on: see docs/learning-map.md.
+   They are public by design: they only say which project to talk to. What a visitor may read or write is decided by plan/firestore.rules.
+   apple: true shows "Continue with Apple". It works only after Sign in with Apple is set up, which needs a paid Apple membership. */
+window.PLAN_CLOUD = { projectId: '', apiKey: '', authDomain: '', apple: false };
