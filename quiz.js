@@ -37,6 +37,7 @@ window.QUIZ_DATA={"n01":[{"q":["A 1 Mbps link is shared by users who each need 1
           const ex = document.createElement('div'); ex.className = 'ex'; ex.innerHTML = '<b>' + (ok ? u('correct') : u('wrong')) + '</b>' + tx(it.e);
           d.appendChild(ex); upd();
           if (answered === items.length && onDone) onDone(right, items.length, box);
+          host.dispatchEvent(new CustomEvent('quiz-answer', { bubbles: true, detail: { set: box, ch: it.ch, ok, left: items.length - answered } })); // the learning map listens
         };
         opts.appendChild(b);
       });
