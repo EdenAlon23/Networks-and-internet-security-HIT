@@ -60,6 +60,45 @@
   <div class="why col"><span class="tag">למה זה חשוב</span>
     <p>כל תקיפה בקורס תוקפת לפחות אחת מהתכונות. כשמנתחים תקיפה, השאלה הראשונה היא "איזו תכונה נשברה?". למשל Sniffing שובר C, ARP Poisoning שובר I (ולפעמים C), ו-SYN Flood שובר A.</p>
   </div>
+<h3>איומים: ארבע דרכים לפגוע בזרימה</h3>
+<figure>
+<svg aria-label="זרימה רגילה וארבע הדרכים לפגוע בה" role="img" viewBox="0 0 720 318" width="720">
+<defs><marker id="flw" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path d="M0,0L10,5L0,10z" fill="var(--muted)"></path></marker><marker id="flr" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path d="M0,0L10,5L0,10z" fill="var(--atk)"></path></marker></defs>
+<g direction="ltr" font-size="13">
+<text x="360" y="32" text-anchor="middle" font-weight="700" font-size="14">זרימה רגילה</text>
+<circle cx="280" cy="70" r="15" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"></circle><text x="280" y="75" text-anchor="middle" font-weight="700">S</text>
+<circle cx="440" cy="70" r="15" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"></circle><text x="440" y="75" text-anchor="middle" font-weight="700">D</text>
+<line x1="295" y1="70" x2="423" y2="70" stroke="var(--muted)" stroke-width="2" marker-end="url(#flw)"></line>
+<text x="120" y="32" text-anchor="middle" font-weight="700" font-size="14">Interruption (קטיעה)</text>
+<text x="120" y="148" text-anchor="middle" fill="var(--muted)">Availability</text>
+<circle cx="40" cy="70" r="15" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"></circle><text x="40" y="75" text-anchor="middle" font-weight="700">S</text>
+<circle cx="200" cy="70" r="15" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"></circle><text x="200" y="75" text-anchor="middle" font-weight="700">D</text>
+<line x1="55" y1="70" x2="120" y2="70" stroke="var(--muted)" stroke-width="2"></line><line x1="120" y1="56" x2="120" y2="84" stroke="var(--atk)" stroke-width="4"></line>
+<text x="600" y="32" text-anchor="middle" font-weight="700" font-size="14">Interception (האזנה)</text>
+<text x="600" y="148" text-anchor="middle" fill="var(--muted)">Confidentiality</text>
+<circle cx="520" cy="70" r="15" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"></circle><text x="520" y="75" text-anchor="middle" font-weight="700">S</text>
+<circle cx="680" cy="70" r="15" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"></circle><text x="680" y="75" text-anchor="middle" font-weight="700">D</text>
+<line x1="535" y1="70" x2="663" y2="70" stroke="var(--muted)" stroke-width="2" marker-end="url(#flw)"></line>
+<line x1="600" y1="70" x2="600" y2="95" stroke="var(--atk)" stroke-width="2" marker-end="url(#flr)"></line>
+<circle cx="600" cy="112" r="15" fill="var(--atk-soft)" stroke="var(--atk)" stroke-width="2"></circle><text x="600" y="117" text-anchor="middle" font-weight="700">A</text>
+<text x="120" y="195" text-anchor="middle" font-weight="700" font-size="14">Modification (שינוי)</text>
+<text x="120" y="311" text-anchor="middle" fill="var(--muted)">Integrity</text>
+<circle cx="40" cy="233" r="15" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"></circle><text x="40" y="238" text-anchor="middle" font-weight="700">S</text>
+<circle cx="200" cy="233" r="15" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"></circle><text x="200" y="238" text-anchor="middle" font-weight="700">D</text>
+<line x1="52" y1="243" x2="103" y2="271" stroke="var(--atk)" stroke-width="2" marker-end="url(#flr)"></line>
+<line x1="135" y1="269" x2="186" y2="245" stroke="var(--atk)" stroke-width="2" marker-end="url(#flr)"></line>
+<circle cx="120" cy="275" r="15" fill="var(--atk-soft)" stroke="var(--atk)" stroke-width="2"></circle><text x="120" y="280" text-anchor="middle" font-weight="700">A</text>
+<text x="600" y="195" text-anchor="middle" font-weight="700" font-size="14">Fabrication (זיוף)</text>
+<text x="600" y="311" text-anchor="middle" fill="var(--muted)">Authenticity</text>
+<circle cx="520" cy="233" r="15" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"></circle><text x="520" y="238" text-anchor="middle" font-weight="700">S</text>
+<circle cx="680" cy="233" r="15" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"></circle><text x="680" y="238" text-anchor="middle" font-weight="700">D</text>
+<line x1="615" y1="269" x2="666" y2="245" stroke="var(--atk)" stroke-width="2" marker-end="url(#flr)"></line>
+<circle cx="600" cy="275" r="15" fill="var(--atk-soft)" stroke="var(--atk)" stroke-width="2"></circle><text x="600" y="280" text-anchor="middle" font-weight="700">A</text>
+</g>
+</svg>
+<figcaption>S = מקור, D = יעד, A = תוקף. מתחת לכל ציור: התכונה שנפגעת.</figcaption>
+</figure><div class="tbl"><table><thead><tr><th>איום</th><th>מה התוקף עושה</th><th>מה נפגע</th><th>פסיבי או אקטיבי</th><th>איפה בקורס</th></tr></thead><tbody><tr><td>Interruption</td><td>עוצר את המידע לפני שהוא מגיע</td><td>Availability</td><td>אקטיבי</td><td>SYN flood, ניתוק קו</td></tr><tr><td>Interception</td><td>קורא את המידע, והמידע ממשיך להגיע כרגיל</td><td>Confidentiality</td><td>פסיבי</td><td>Sniffing</td></tr><tr><td>Modification</td><td>מקבל את המידע, משנה אותו ומעביר הלאה</td><td>Integrity</td><td>אקטיבי</td><td>MITM אחרי ARP poisoning</td></tr><tr><td>Fabrication</td><td>יוצר מידע שהמקור אף פעם לא שלח</td><td>Authenticity</td><td>אקטיבי</td><td>IP spoofing, תשובת DNS מזויפת</td></tr></tbody></table></div>
+<div class="col"><div class="why"><span class="tag">איום והשפעה הם שתי שאלות שונות</span><p>האיום מתאר <b>מה עשו למידע</b>. ההשפעה מתארת <b>מה הקורבן מפסיד</b>: כסף, זמן שירות, מוניטין. אותו איום יכול לגרום נזק קטן או עצום, ולכן בסיכון (סעיף 9) מכפילים הסתברות בנזק. את Interception הכי קשה לגלות כי שום דבר לא משתנה בדרך, ולכן מונעים אותו מראש בהצפנה. את האיומים האקטיביים קשה למנוע לגמרי, ולכן שם צריך גם גילוי.</p></div></div>
 </section>
 
 <!-- 3 -->
@@ -439,11 +478,12 @@
       <tr><td>On-path מול Off-path?</td><td>On-path רואה ומשנה תעבורה. Off-path רק שולח חבילות מזויפות, ולכן נעצר ע"י מזהה אקראי שהוא לא רואה.</td></tr>
       <tr><td>מה היה הבאג ב-Backdoor של Linux 2003?</td><td><code>uid = 0</code> (השמה) במקום <code>==</code>, נותן root לקורא.</td></tr>
       <tr><td>למה TOR משתמש ב-3 צמתים?</td><td>אף צומת לא יודע גם מקור וגם יעד.</td></tr>
-    </tbody>
+    <tr><td>ארבעה איומים על זרימת מידע, ומה כל אחד פוגע?</td><td>Interruption: זמינות. Interception: סודיות. Modification: שלמות. Fabrication: אותנטיות.</td></tr>
+</tbody>
   </table></div>
   <div class="col">
   <h3>רקע שכדאי לחזור עליו (מההערות שלך משיעור 1)</h3>
   <p>מודל 5 השכבות, ARP, IP, ICMP, TCP/UDP, DHCP, DNS, Cookies, SMTP: שדות ה-Header של כל אחד ומשמעות כל ערך, Encapsulation/Decapsulation, וההבדל בין Repeater, Hub, Switch ו-Router. כל תקיפות הרשת בפרקים 03–05 מנצלות בדיוק את השדות האלה.</p>
-  <p class="src">מקור: "01 HIT 2015-07 Intro to Cyber Security.pdf" (88 שקפים). סרטונים מומלצים מהתיקייה: <a href="https://www.youtube.com/watch?v=_393maHbHWc">How to be anonymous on the web</a>, <a href="https://www.youtube.com/watch?v=LAcGiLL4OZU">How TOR works</a>. דוגמאות שמסומנות "עולם אמיתי" שלא הופיעו בשקפים הן תוספות שלי להבנה.</p>
+  <p class="src">מקור: "01 HIT 2015-07 Intro to Cyber Security.pdf" (88 שקפים). סרטונים מומלצים מהתיקייה: <a href="https://www.youtube.com/watch?v=_393maHbHWc">How to be anonymous on the web</a>, <a href="https://www.youtube.com/watch?v=LAcGiLL4OZU">How TOR works</a>. דוגמאות שמסומנות "עולם אמיתי" שלא הופיעו בשקפים הן תוספות שלי להבנה. עודכן אחרי השיעורים של 21 ו-28 באוקטובר 2026.</p>
   </div>
 </section>
