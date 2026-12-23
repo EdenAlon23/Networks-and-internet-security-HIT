@@ -394,6 +394,44 @@
       { p: [P('C', 'P', 'BitTorrent handshake', 'a', { drop: 1 })], say: 'A protocol the proxy does not allow is recognized from its payload, whatever port it uses. That is why the lecture says BitTorrent needs an application-level firewall.' },
     ] });
 
+  // ======================= 12 · INTRUSION DETECTION =======================
+  add({ id: 'nidsrst', ch: '12', title: 'NIDS with a TCP reset: what a passive sensor can and cannot stop', h: 290,
+    nodes: [N('C', 95, 90, 'Client', '203.0.113.9:51000', 'a', 150), N('SW', 370, 90, 'Switch', 'mirror (SPAN) port', 'r', 140), N('S', 650, 90, 'Web server', '192.168.1.80:80', 's', 140), N('I', 370, 235, 'NIDS sensor', 'no IP on monitor port', 'r', 160), N('M', 650, 235, 'IDS manager', 'alerts: 0', 's', 140)],
+    links: [['C', 'SW'], ['SW', 'S'], ['SW', 'I'], ['I', 'M']],
+    steps: [
+      { p: [P('C', 'SW', 'GET (attack string)', 'a')], say: 'The TCP connection is already open. The client sends a 120-byte request that contains a known attack string.', h: [H('TCP', [['Src / Dst Port', '51000 / 80'], ['Seq', '1001'], ['Ack', '5001'], ['Flags', 'PSH, ACK'], ['Payload', '120 B', 1]])] },
+      { p: [P('SW', 'S', 'GET', 'a'), P('SW', 'I', 'copy', 'w')], say: 'The switch forwards the frame to the server and sends a <b>copy</b> to the mirror port. The sensor is off to the side: the original is not waiting for its decision.' },
+      { at: ['I'], say: 'The sensor decodes the packet and compares it with its signatures. Match.', h: [H('Rule', [['Header', 'tcp any any -> 192.168.1.80 80'], ['content', 'found in payload', 1]])] },
+      { p: [P('I', 'M', 'alert', 'w')], set: { M: 'alerts: 1' }, say: 'Passive response: an alert goes out through the <b>control port</b>, on a separate management network.', h: [H('Alert log', [['Timestamp', '14:02:11'], ['Src', '203.0.113.9:51000'], ['Dst', '192.168.1.80:80'], ['Type / rating', 'web attack / high', 1]])] },
+      { p: [P('I', 'SW', 'RST ×2', 'd')], say: 'Active response: the sensor forges two RST segments, one for each side. It knows the right sequence numbers because it saw the traffic.', h: [H('RST to the client', [['Src (forged)', '192.168.1.80:80', 1], ['Seq', '5001', 1], ['Flags', 'RST']]), H('RST to the server', [['Src (forged)', '203.0.113.9:51000', 1], ['Seq', '1121 = 1001 + 120', 1], ['Flags', 'RST']])] },
+      { p: [P('SW', 'C', 'RST', 'd'), P('SW', 'S', 'RST', 'd')], say: 'Both sides close the connection, so the rest of the attack is cut off.' },
+      { at: ['S'], say: 'But the first request <b>already reached the server</b>. If one packet was enough, the attack succeeded. To stop the first packet the device must be inline: an IPS.' },
+    ] });
+
+  add({ id: 'idsfrag', ch: '12', title: 'Fragmentation evasion, and why an IDS reassembles', h: 280,
+    nodes: [N('A', 95, 90, 'Attacker', 'SubSeven reply', 'a', 140), N('I', 380, 90, 'IDS (inline)', 'signature: 12 bytes', 'r', 160), N('T', 650, 90, 'Target', '', 's', 120), N('B', 380, 230, 'Reassembly buffer', '(empty)', 'h', 220)],
+    links: [['A', 'I'], ['I', 'T'], ['I', 'B']],
+    steps: [
+      { at: ['I'], say: 'The lecture\'s signature is 12 bytes: 0d 0a 5b 52 50 4c 5d 30 30 32 0d 0a, which is [RPL]002 between line breaks. In a single packet, a simple search finds it.', h: [H('Whole IP packet', [['Total Length', '52 = 20 IP + 20 TCP + 12'], ['Signature', 'complete', 1]])] },
+      { p: [P('A', 'I', 'F1 44 B', 'a')], say: 'The attacker splits the packet. Fragment 1 carries the TCP header and only the first 4 bytes of the signature.', h: [H('Fragment 1', [['ID', '777'], ['MF', '1', 1], ['Offset', '0'], ['Data', '24 B = TCP 20 + 4'], ['Payload', '0d 0a 5b 52', 1]])] },
+      { p: [P('A', 'I', 'F2 28 B', 'a')], say: 'Fragment 2 carries the other 8 bytes, with no TCP header at all. An IDS that checks each packet <b>alone</b> finds no match in either fragment, and both pass.', h: [H('Fragment 2', [['ID', '777'], ['MF', '0', 1], ['Offset', '3 (byte 24)', 1], ['Payload', '50 4c 5d 30 30 32 0d 0a', 1]])] },
+      { p: [P('I', 'B', 'F1 + F2', 'd')], set: { B: 'ID 777: [0-23] [24-31]\ncomplete, 32 B' }, say: 'An IDS with reassembly holds the fragments and joins them by (source, destination, protocol, ID) and offset, as the target would.' },
+      { p: [P('B', 'I', '32 B', 'd')], say: 'Now the rule runs on the whole message and the signature is complete. Alert, and since this device is inline, the packet is dropped.', h: [H('Reassembled', [['TCP header', '20 B'], ['Payload', '12 B'], ['content match', 'yes', 1]])] },
+      { p: [P('A', 'I', 'flood of fragments', 'a')], set: { B: 'thousands of partial\ndatagrams, almost full' }, say: 'The cost: memory. An attacker can send endless first fragments that are never completed. The defence is a limit on memory and a timeout per datagram, plus an alert on the flood itself.' },
+    ] });
+
+  add({ id: 'honeypot', ch: '12', title: 'Honeypot: any contact is suspicious', h: 290,
+    nodes: [N('A', 95, 90, 'Intruder', 'inside the LAN', 'a', 130), N('SW', 330, 90, 'Switch', '', 'r', 100), N('S', 620, 50, 'File server', '192.168.1.20 (real)', 's', 160), N('P', 620, 150, 'Honeypot', '192.168.1.66\nfake files', 'r', 160), N('M', 330, 240, 'Admin console', 'alerts: 0', 's', 150)],
+    links: [['A', 'SW'], ['SW', 'S'], ['SW', 'P'], ['SW', 'M']],
+    steps: [
+      { at: ['P'], say: 'The honeypot looks like an ordinary server, but it has no users and appears in no document. Nobody has a legitimate reason to contact it.' },
+      { p: [P('A', 'SW', 'SYN → .20'), P('SW', 'S', 'SYN → .20')], say: 'Someone inside connects to the real file server. Is it an attack? Hundreds of employees do the same every day, so a NIDS cannot tell.' },
+      { p: [P('A', 'SW', 'SYN → .66', 'a'), P('SW', 'P', 'SYN → .66', 'a')], say: 'The intruder continues to scan and reaches .66. One packet is enough: no baseline, no signature.', h: [H('TCP', [['Dst IP', '192.168.1.66 (decoy)', 1], ['Dst Port', '445'], ['Flags', 'SYN']])] },
+      { p: [P('P', 'SW', 'alert', 'w'), P('SW', 'M', 'alert', 'w')], set: { M: 'alerts: 1 (real)' }, say: 'The alert is almost certainly true. That is the answer to the base-rate problem: here normal traffic is close to zero.' },
+      { p: [P('P', 'SW', 'login prompt'), P('SW', 'A', 'login prompt')], say: 'The honeypot answers and keeps the intruder busy with invented files, while their tools and commands are recorded.' },
+      { p: [P('P', 'SW', 'outgoing connection', 'a', { drop: 1 })], say: 'If the honeypot itself starts an <b>outgoing</b> connection, it was probably compromised. So its outgoing traffic is restricted, to keep it from attacking others.' },
+    ] });
+
   // ======================= 10 · TOOLS =======================
   add({ id: 'methodology', ch: '10', title: 'Lab workflow: how the tools feed each other', h: 270,
     nodes: [N('o', 85, 70, 'OSINT', 'whois · dig · Shodan', 'h', 140), N('d', 300, 70, 'Discovery', 'nmap -sn · arp-scan', 'h', 140), N('p', 520, 70, 'Port scan', 'nmap -sS -sU', 'h', 130), N('v', 690, 160, 'Service / OS', 'nmap -sV -O · nc', 'h', 130), N('w', 450, 240, 'Traffic analysis', 'Wireshark · tcpdump', 's', 150), N('r', 150, 240, 'Report + fix', 'firewall rules, patches', 'h', 150)],

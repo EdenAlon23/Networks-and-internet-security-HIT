@@ -9,7 +9,7 @@
 <meta property="og:title" content="Networks & Security Hub · HIT">
 <meta property="og:description" content="Computer networks and network security, explained down to every packet and header. A study companion by Eden Alon.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 8 5 13 12 15 7-2 12-7 12-15V7z' fill='%230f7c8c'/%3E%3C/svg%3E">
-<script>(function(){var l='en';try{l=localStorage.getItem('netsec-lang')||'en'}catch(e){}if(l!=='he')l='en';window.LANG=l;var d=document.documentElement;d.lang=l;d.dir=l==='he'?'rtl':'ltr';})();</script>
+<script>(function(){var l='en',q=(location.search.match(/[?&]lang=(he|en)\b/)||[])[1];try{if(q)localStorage.setItem('netsec-lang',q);l=localStorage.getItem('netsec-lang')||'en'}catch(e){}if(q){l=q;try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}if(l!=='he')l='en';window.LANG=l;var d=document.documentElement;d.lang=l;d.dir=l==='he'?'rtl':'ltr';})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Heebo:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
@@ -409,6 +409,7 @@ const CH = [
   {id:'07',file:'07-public-key.html',t:'Public-key cryptography',d:'Diffie-Hellman, RSA, signatures, hashes, certificates and PKI.',ht:'הצפנה במפתח ציבורי',hd:'Diffie-Hellman, RSA, חתימות, hash, תעודות ו-PKI.'},
   {id:'08',file:'08-email.html',t:'Email security',d:'SMTP path, PGP step by step, S/MIME, SPF, DKIM, DMARC.',ht:'אבטחת דואר אלקטרוני',hd:'מסלול SMTP, PGP צעד אחרי צעד, S/MIME, SPF, DKIM, DMARC.'},
   {id:'09',file:'09-firewalls.html',t:'Firewalls and access control',d:'Stateless vs stateful, proxies, DMZ designs, NAT, iptables, ACL and RBAC.',ht:'Firewalls ובקרת גישה',hd:'Stateless מול stateful, proxies, תכנון DMZ, NAT, iptables, ACL ו-RBAC.'},
+  {id:'12',file:'12-ids.html',t:'Intrusion detection',d:'Intruders, HIDS vs NIDS, signatures vs anomalies, false alarms, evasion, honeypots, Snort rules.',ht:'זיהוי חדירות',hd:'סוגי פולשים, HIDS מול NIDS, חתימות מול אנומליות, התראות שווא, התחמקות, honeypots, חוקי Snort.'},
   {id:'10',file:'10-tools.html',t:'Tools lab',d:'What each tool does, what it puts on the wire, how to read its output, how they combine.',ht:'מעבדת כלים',hd:'מה כל כלי עושה, מה הוא שולח על הקו, איך קוראים את הפלט, ואיך הם מתחברים.'},
   {id:'11',file:'11-commands.html',t:'Command reference',d:'Every lab command by tool, and what each attack looks like in a capture.',ht:'מדריך פקודות',hd:'כל פקודות המעבדה לפי כלי, ואיך כל תקיפה נראית בלכידה.'},
   {id:'t01',file:'t01-guide.html',t:'Teaching and exam guide',d:'How the courses connect, what to show in each lesson, misconceptions, a study plan.',ht:'מדריך הוראה ומבחן',hd:'איך הקורסים מתחברים, מה להראות בכל שיעור, תפיסות שגויות, תוכנית לימוד.'}
@@ -432,7 +433,7 @@ const COURSES = [
     {t:'Reconnaissance',d:'Finding out what exists before touching it',ht:'סיור',hd:'לגלות מה קיים לפני שנוגעים',ch:['02','03']},
     {t:'Attacks on the network',d:'Abusing LAN protocols and exhausting resources',ht:'תקיפות על הרשת',hd:'ניצול פרוטוקולי LAN ומיצוי משאבים',ch:['04','05']},
     {t:'Cryptography',d:'Secret keys, public keys, and securing email',ht:'קריפטוגרפיה',hd:'מפתח סודי, מפתח ציבורי ואבטחת מייל',ch:['06','07','08']},
-    {t:'Defense and practice',d:'Firewalls, access control, tools and commands',ht:'הגנה ותרגול',hd:'Firewalls, בקרת גישה, כלים ופקודות',ch:['09','10','11']}]},
+    {t:'Defense and practice',d:'Firewalls, access control, intrusion detection, tools and commands',ht:'הגנה ותרגול',hd:'Firewalls, בקרת גישה, זיהוי חדירות, כלים ופקודות',ch:['09','12','10','11']}]},
   {key:'aid',t:'Course aids',ht:'ערכת עזר',tag:'For both courses',htag:'לשני הקורסים',
    d:'For lecturers and students: how the courses connect, lesson guides, misconceptions and an exam plan.',
    hd:'למרצים ולסטודנטים: איך הקורסים מתחברים, מדריכי שיעורים, תפיסות שגויות ותוכנית למבחן.',
@@ -741,7 +742,7 @@ const idxP = buildIndex();
 // so "אש" does not match inside "ראשון" and "ip" does not match inside "ship".
 const WCH = 'a-z0-9\u0590-\u05FF', reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // The Hebrew pages keep these terms in English, so a Hebrew query for them searches the English word.
-const HE_ALIAS = [[/חומ(?:ת|ות) (?:ה)?אש/g, 'firewall'], [/מניעת שירות/g, 'dos'], [/(?:^|\s)(?:ה)?מתג(?:ים)?(?=\s|$)/g, ' switch'], [/(?:^|\s)(?:ה)?פרוקסי(?=\s|$)/g, ' proxy'], [/(?:^|\s)(?:ה)?עוגי(?:י)?(?:ה|ות)(?=\s|$)/g, ' cookie'], [/(?:^|\s)(?:ה)?שקע(?:ים)?(?=\s|$)/g, ' socket']];
+const HE_ALIAS = [[/זיהוי חדיר(?:ה|ות)/g, 'intrusion detection'], [/חומ(?:ת|ות) (?:ה)?אש/g, 'firewall'], [/מניעת שירות/g, 'dos'], [/(?:^|\s)(?:ה)?מתג(?:ים)?(?=\s|$)/g, ' switch'], [/(?:^|\s)(?:ה)?פרוקסי(?=\s|$)/g, ' proxy'], [/(?:^|\s)(?:ה)?עוגי(?:י)?(?:ה|ות)(?=\s|$)/g, ' cookie'], [/(?:^|\s)(?:ה)?שקע(?:ים)?(?=\s|$)/g, ' socket']];
 function terms(q){
   HE_ALIAS.forEach(([re, en]) => { q = q.replace(re, en); });
   return q.toLowerCase().split(/[^a-z0-9֐-׿.\/-]+/).filter(t => t.length > 1).map(t => {
