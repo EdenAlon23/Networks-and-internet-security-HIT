@@ -51,6 +51,9 @@
       <tr><td>Behaviour control</td><td>איך משתמשים בשירות</td><td>סינון ספאם במייל</td></tr>
     </tbody>
   </table></div>
+<h3>Network firewall או Personal firewall?</h3>
+<div class="tbl"><table><thead><tr><th></th><th>Network firewall (בכניסה)</th><th>Personal firewall (על כל מחשב)</th></tr></thead><tbody><tr><td>התקפה מתוך הרשת</td><td>לא נראית: התעבורה לא עוברת דרכו</td><td>נחסמת, גם בין שני מחשבים שכנים</td></tr><tr><td>חוקים</td><td>מדיניות אחת לכל מי שמאחוריו</td><td>מותאמים לכל מחשב: שרת מייל שונה משרת Web</td></tr><tr><td>עלות ותחזוקה</td><td>קופסה אחת להגדרה ולעדכון</td><td>צריך להגדיר ולעדכן כל מחשב, וזה לא מתאים לאלפי מחשבים</td></tr><tr><td>ביצועים</td><td>חומרה ייעודית</td><td>משתמש במעבד של המחשב עצמו</td></tr></tbody></table></div>
+<div class="col"><p><b>התשובה היא גם וגם.</b> Firewall אחד בכניסה, עוד אחד לפני כל אזור רגיש (שרתים, כספים), ו-Personal firewall על המחשבים הקריטיים ביותר. זו הגנה בשכבות (פרק 01).</p><div class="real"><span class="tag">למה Whitelist נכשל אצל משתמשים</span><p>Whitelist בטוח יותר, אבל במחשב אישי הוא שואל שוב ושוב "לאפשר לתוכנה הזאת?". אחרי עשרה חלונות אנשים מאשרים הכול או מכבים את ה-Firewall, ואז הוא לא מגן על כלום. בפועל הכניסה לארגון היא Default-deny ומנוהלת בידי אנשי מקצוע, והמחשבים האישיים מקבלים מדיניות מוכנה.</p></div></div>
 </section>
 
 <section id="dmz">
@@ -77,6 +80,10 @@
   <p>ב-DMZ שמים שרתים <b>נחוצים אבל מסוכנים</b>: מי שמבחוץ ניגש רק לשירותים הציבוריים (שולח מייל, מקבל דפים), ומי שבפנים מושך מידע מה-DMZ (קורא מייל, מעדכן אתר). מכונות ה-DMZ חייבות להיות מוגדרות היטב ומתועדות.</p>
   <div class="atk"><span class="tag">ניצול</span><p>שרת Web ב-DMZ הוא נקודת הכניסה הנפוצה (SQL Injection, RCE). אם מה-DMZ מותר להתחבר לכל הרשת הפנימית ("כי ה-Web צריך את ה-DB"), התוקף ממשיך ב-Lateral movement. לכן חוקים מה-DMZ פנימה צריכים להיות מינימליים: רק מהשרת הספציפי, לפורט הספציפי.</p></div>
   </div>
+<h3>שני Firewalls או אחד עם שלוש רגליים?</h3>
+<div class="tbl"><table><thead><tr><th></th><th>שני Firewalls (Back-to-back)</th><th>Firewall אחד, שלוש רגליים</th></tr></thead><tbody><tr><td>עלות</td><td>גבוהה יותר</td><td>נמוכה יותר</td></tr><tr><td>אם Firewall נופל</td><td>השני עדיין מגן על הצד שלו</td><td><b>Single point of failure</b>: הכול נעצר, או שהכול נחשף</td></tr><tr><td>הגדרה אופיינית</td><td>מסנן Stateless מהיר בחוץ, ו-Stateful או Proxy מחמיר בפנים</td><td>מערכת חוקים אחת, עם מדיניות נפרדת לכל ממשק</td></tr></tbody></table></div>
+<h3>איך הכול עובד אם הפנים והחוץ אף פעם לא מדברים ישירות</h3>
+<div class="steps"><ol><li><b>גולש צריך מידע ממסד הנתונים הפנימי:</b> הוא מגיע רק לשרת ה-Web שב-DMZ. השרת שואל את מסד הנתונים ומחזיר תשובה. לגולש אין דרך להגיע למסד הנתונים.</li><li><b>עובד גולש באינטרנט:</b> הדפדפן פונה ל-Proxy שב-DMZ, וה-Proxy מביא את הדף.</li><li><b>עובד שולח מייל:</b> ההודעה עוברת לשרת המייל שב-DMZ, והוא מוסר אותה החוצה.</li></ol></div>
 </section>
 
 <section id="types">
@@ -98,6 +105,7 @@
     <figcaption>החלוקה לשכבות היא גסה: Packet filter משתמש גם בפורטים (שכבה 4). NGFW מודרני משלב את כולם.</figcaption>
   </figure>
 <div class="tbl"><table><thead><tr><th>סוג</th><th>השכבה שהוא מבין</th><th>מה הוא קורא</th></tr></thead><tbody><tr><td>Packet filter (stateless)</td><td>רשת / תעבורה</td><td>IP header + פורטים ודגלים של TCP/UDP, כל packet לבד</td></tr><tr><td>Stateful inspection</td><td>תעבורה, עם זיכרון</td><td>אותם שדות + טבלת חיבורים (4-tuple, מצב, sequence numbers)</td></tr><tr><td>Circuit-level gateway</td><td>session (TCP)</td><td>מסיים את חיבור ה-TCP ומעביר בתים (SOCKS)</td></tr><tr><td>Application gateway (proxy)</td><td>אפליקציה</td><td>כל תוכן הפרוטוקול: URL, פקודות, headers, payload</td></tr></tbody></table></div>
+<div class="col"><p><b>כל סוג כולל את היכולות של הקודם</b>, ולכן הוא חזק יותר, וגם איטי ויקר יותר, כי הוא בודק יותר. כששואלים באיזו שכבה סוג מסוים עובד, עונים את השכבה העיקרית שלו: Packet filter = רשת, Circuit-level = תעבורה, Application gateway = אפליקציה.</p><p class="note">מינוח: את המילה "Proxy" לבדה שומרים ל-Application gateway. Circuit-level gateway הוא Proxy רק ברמת ה-TCP.</p></div>
 </section>
 
 <section id="stateless">
@@ -173,6 +181,7 @@
     </tbody>
   </table></div>
   <div class="col"><p class="note">הערה: ב-Stateless צריך גם חוקים לתשובות (למשל allow ACK מ-sport 80/443 פנימה). בטבלאות של ההרצאה מניחים שהכיוון "Our/Their" מטופל.</p></div>
+<div class="col"><div class="why"><span class="tag">החוק ש"חסר"</span><p>בטבלה הראשונה למעלה, חוק 5 מאפשר את פורט 1250 רק מ-191.101.1.2. האם צריך אחריו חוק שחוסם את פורט 1250 לכל השאר? לוגית כן, אבל חוק 6 (Default deny) בא מיד אחריו וכבר מכסה את זה, ולכן השורה הנוספת מיותרת. אם מוסיפים בהמשך חוק allow רחב ביניהם, החסימה שוב נחוצה. בארגון אמיתי יש אלפי שורות, ולכן חוק במקום הלא נכון הוא טעות כל כך נפוצה.</p></div></div>
 </section>
 
 <section id="stateful">
@@ -458,8 +467,11 @@ iptables -A INPUT -p tcp --syn -m limit --limit 20/s -j ACCEPT    # הגבלת S
       <tr><td>SYN flood / Smurf / BitTorrent?</td><td>Stateful / Stateless / Proxy.</td></tr>
       <tr><td>ACL מול Capability?</td><td>לפי אובייקט (עמודה) מול לפי נושא (שורה).</td></tr>
       <tr><td>RBAC?</td><td>הרשאות לתפקידים, משתמשים לתפקידים, עם ירושה.</td></tr>
-    </tbody>
+    <tr><td>Network או Personal firewall?</td><td>גם וגם: הראשון פשוט לניהול, השני עוצר גם התקפות מבפנים.</td></tr>
+<tr><td>החולשה של DMZ עם שלוש רגליים?</td><td>Single point of failure.</td></tr>
+<tr><td>באיזו שכבה עובד Circuit-level gateway?</td><td>תעבורה (Transport).</td></tr>
+</tbody>
   </table></div>
-  <p class="src col">מקור: "08 Firewalls 2015-07.pdf" (85 שקפים). iptables Stateful, NGFW, Zero Trust, NAT Slipstreaming ושאר "עולם אמיתי" הם תוספות שלי.</p>
+  <p class="src col">מקור: "08 Firewalls 2015-07.pdf" (85 שקפים). iptables Stateful, NGFW, Zero Trust, NAT Slipstreaming ושאר "עולם אמיתי" הם תוספות שלי. עודכן אחרי השיעור של 23.12.2026.</p>
 <div class="col"><p>ועוד שאלה: מה NAT כותב מחדש ביציאה? IP מקור, פורט מקור, ו-checksums של IP ו-TCP/UDP.</p></div>
 </section>
