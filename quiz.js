@@ -41,6 +41,7 @@ window.QUIZ_DATA={"10":[{"q":["Which Wireshark display filter shows only TCP SYN
           const ex = document.createElement('div'); ex.className = 'ex'; ex.innerHTML = '<b>' + (ok ? u('correct') : u('wrong')) + '</b>' + tx(it.e);
           d.appendChild(ex); upd();
           if (answered === items.length && onDone) onDone(right, items.length, box);
+          host.dispatchEvent(new CustomEvent('quiz-answer', { bubbles: true, detail: { set: box, ch: it.ch, ok, left: items.length - answered } })); // the learning map listens
         };
         opts.appendChild(b);
       });
