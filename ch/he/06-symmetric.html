@@ -90,6 +90,7 @@
   <p><b>האם יש הצפנה בלתי שבירה?</b> בתיאוריה רק One-Time Pad. בפועל, מערכת היא <b>Computationally secure</b> אם: עלות השבירה גבוהה מערך המידע, <b>או</b> זמן השבירה ארוך מחיי המידע.</p>
   <p><b>ניהול מפתחות</b> הוא החלק הקשה בפועל: הפצה, העברה, אחסון, גישה ואורך חיים.</p>
   </div>
+<div class="col"><div class="real"><span class="tag">מה Enigma מלמדת על Known plaintext</span><p>מפצחי הצופן לא ניסו את כל המפתחות. הם ידעו שמילים מסוימות מופיעות בכל דוח בוקר, ולכן בדקו רק הגדרות שבהן המילים האלה יכולות לתת את ה-Ciphertext שבידם. מכאן שני לקחים. טקסט צפוי מצמצם את החיפוש גם כשמרחב המפתחות עצום. ואחרי ששברו צופן, תגובה לכל הודעה מסגירה את זה: תוקף פסיבי ששותק ממשיך לקרוא, וקורבן ששם לב פשוט מחליף מפתח.</p></div></div>
 </section>
 
 <section id="classic">
@@ -221,6 +222,62 @@ ciphertext: SMTNMWEAVKDXNMWOIOAGHQZLATY</pre>
   <div class="atk"><span class="tag">תקיפות על מצבים</span><ul><li><b>ECB:</b> חושף תבניות, ומאפשר להחליף בלוקים (Cut &amp; paste). Adobe דלף 2013: סיסמאות ב-3DES-ECB, וסיסמאות זהות זוהו לפי Ciphertext זהה + רמזי הסיסמה.</li><li><b>CBC עם IV צפוי:</b> BEAST (2011) נגד TLS 1.0.</li><li><b>CBC + Padding:</b> Padding oracle (Vaudenay 2002, POODLE 2014, Lucky13): השרת מגלה אם ה-Padding תקין, וזה מספיק כדי לפענח בייט אחרי בייט.</li></ul></div>
   <div class="def"><span class="tag">בפועל היום</span><p>AES-GCM או ChaCha20-Poly1305: מצבי <b>AEAD</b> (Authenticated Encryption) שנותנים גם סודיות וגם שלמות. TLS 1.3 מאפשר רק אותם.</p></div>
   </div>
+<h3>שאלה פתורה: בלוק אחד ב-CBC נפגע</h3>
+<div class="col"><p>הכול נובע מנוסחת הפענוח: <bdi dir="ltr">M<sub>i</sub> = D<sub>K</sub>(C<sub>i</sub>) ⊕ C<sub>i−1</sub></bdi>. כדי לשחזר בלוק צריך <b>את ה-Ciphertext שלו ואת זה שלפניו</b>, ושום דבר אחר.</p></div>
+<figure>
+<svg aria-label="אילו בלוקים אובדים ב-CBC בכל מקרה" role="img" viewBox="0 0 720 250" width="720">
+<g direction="ltr" font-size="13">
+<text x="360" y="20" text-anchor="middle" font-weight="700" font-size="14">נזק בדרך</text>
+<text x="60" y="52" text-anchor="middle" fill="var(--muted)">התקבל</text>
+<rect x="120" y="32" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="145" y="52" text-anchor="middle">C1</text>
+<rect x="178" y="32" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="203" y="52" text-anchor="middle">C2</text>
+<rect x="236" y="32" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="261" y="52" text-anchor="middle">C3</text>
+<rect x="294" y="32" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="319" y="52" text-anchor="middle">C4</text>
+<rect x="352" y="32" width="50" height="30" rx="5" fill="var(--atk-soft)" stroke="var(--atk)" stroke-width="2.5"></rect><text x="377" y="52" text-anchor="middle" font-weight="700">C5 ✗</text>
+<rect x="410" y="32" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="435" y="52" text-anchor="middle">C6</text>
+<rect x="468" y="32" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="493" y="52" text-anchor="middle">C7</text>
+<rect x="526" y="32" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="551" y="52" text-anchor="middle">C8</text>
+<rect x="584" y="32" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="609" y="52" text-anchor="middle">C9</text>
+<rect x="642" y="32" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="667" y="52" text-anchor="middle">C10</text>
+<text x="60" y="94" text-anchor="middle" fill="var(--muted)">פוענח</text>
+<rect x="120" y="74" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="145" y="94" text-anchor="middle">M1</text>
+<rect x="178" y="74" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="203" y="94" text-anchor="middle">M2</text>
+<rect x="236" y="74" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="261" y="94" text-anchor="middle">M3</text>
+<rect x="294" y="74" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="319" y="94" text-anchor="middle">M4</text>
+<rect x="352" y="74" width="50" height="30" rx="5" fill="var(--atk-soft)" stroke="var(--atk)" stroke-width="2.5"></rect><text x="377" y="94" text-anchor="middle" font-weight="700">M5 ✗</text>
+<rect x="410" y="74" width="50" height="30" rx="5" fill="var(--atk-soft)" stroke="var(--atk)" stroke-width="2.5"></rect><text x="435" y="94" text-anchor="middle" font-weight="700">M6 ✗</text>
+<rect x="468" y="74" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="493" y="94" text-anchor="middle">M7</text>
+<rect x="526" y="74" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="551" y="94" text-anchor="middle">M8</text>
+<rect x="584" y="74" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="609" y="94" text-anchor="middle">M9</text>
+<rect x="642" y="74" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="667" y="94" text-anchor="middle">M10</text>
+<text x="360" y="140" text-anchor="middle" font-weight="700" font-size="14">תקלה אצל השולח בבלוק 5</text>
+<text x="60" y="172" text-anchor="middle" fill="var(--muted)">התקבל</text>
+<rect x="120" y="152" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="145" y="172" text-anchor="middle">C1</text>
+<rect x="178" y="152" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="203" y="172" text-anchor="middle">C2</text>
+<rect x="236" y="152" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="261" y="172" text-anchor="middle">C3</text>
+<rect x="294" y="152" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="319" y="172" text-anchor="middle">C4</text>
+<rect x="352" y="152" width="50" height="30" rx="5" fill="var(--atk-soft)" stroke="var(--atk)" stroke-width="2.5"></rect><text x="377" y="172" text-anchor="middle" font-weight="700">C5 ✗</text>
+<rect x="410" y="152" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="435" y="172" text-anchor="middle">C6</text>
+<rect x="468" y="152" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="493" y="172" text-anchor="middle">C7</text>
+<rect x="526" y="152" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="551" y="172" text-anchor="middle">C8</text>
+<rect x="584" y="152" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="609" y="172" text-anchor="middle">C9</text>
+<rect x="642" y="152" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="667" y="172" text-anchor="middle">C10</text>
+<text x="60" y="214" text-anchor="middle" fill="var(--muted)">פוענח</text>
+<rect x="120" y="194" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="145" y="214" text-anchor="middle">M1</text>
+<rect x="178" y="194" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="203" y="214" text-anchor="middle">M2</text>
+<rect x="236" y="194" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="261" y="214" text-anchor="middle">M3</text>
+<rect x="294" y="194" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="319" y="214" text-anchor="middle">M4</text>
+<rect x="352" y="194" width="50" height="30" rx="5" fill="var(--atk-soft)" stroke="var(--atk)" stroke-width="2.5"></rect><text x="377" y="214" text-anchor="middle" font-weight="700">M5 ✗</text>
+<rect x="410" y="194" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="435" y="214" text-anchor="middle">M6</text>
+<rect x="468" y="194" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="493" y="214" text-anchor="middle">M7</text>
+<rect x="526" y="194" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="551" y="214" text-anchor="middle">M8</text>
+<rect x="584" y="194" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="609" y="214" text-anchor="middle">M9</text>
+<rect x="642" y="194" width="50" height="30" rx="5" fill="var(--def-soft)" stroke="var(--def)" stroke-width="1.2"></rect><text x="667" y="214" text-anchor="middle">M10</text>
+</g>
+</svg>
+<figcaption>עשרה בלוקים. נזק בדרך עולה בשני בלוקים של טקסט. תקלה בזמן ההצפנה עולה באחד, כי בלוק 6 נבנה מאותו C5 שהמקבל מחזיק.</figcaption>
+</figure><div class="steps"><ol><li><b>C5 נפגע בדרך.</b> הבלוק <bdi dir="ltr">M5 = D(C5) ⊕ C4</bdi> הוא זבל, כי Block cipher מערבב את כל הבלוק. גם <bdi dir="ltr">M6 = D(C6) ⊕ C5</bdi> שגוי, בדיוק בביטים שהתהפכו ב-C5. הבלוק M7 משתמש ב-C6 וב-C7 התקינים, ולכן M7 עד M10 בסדר.</li><li><b>ההצפנה אצל השולח נכשלה בבלוק 5, וכל מה שאחריו רץ כרגיל.</b> ה-C5 השגוי שימש לבניית C6, ואותו C5 הגיע למקבל. בחישוב <bdi dir="ltr">M6 = D(C6) ⊕ C5</bdi> שניהם מתבטלים, ולכן רק M5 אבד.</li><li><b>חייבים להתחיל מהבלוק הראשון?</b> לא. כדי לקרוא את M3 צריך רק את C2 ואת C3. לכן אפשר לפענח במקביל ואי אפשר להצפין במקביל: כדי להצפין את בלוק 3 צריך שכבר יהיה C2.</li></ol></div>
+<div class="col"><div class="why"><span class="tag">איך פותרים כל גרסה של השאלה</span><p>לא לשנן "שני בלוקים". כותבים את נוסחת הפענוח לבלוק i ולבלוק i+1, ומסמנים איזה קלט שגוי. אחר כך שואלים עוד שאלה אחת: האם השולח והמקבל השתמשו <b>באותו</b> ערך של C<sub>i</sub>? אם כן, השרשרת מתקנת את עצמה.</p></div></div>
 </section>
 
 <section id="feistel">
@@ -324,6 +381,10 @@ R<sub>i</sub> = L<sub>i−1</sub> ⊕ F(K<sub>i</sub>, R<sub>i−1</sub>)</pre>
   <div class="real"><span class="tag">עולם אמיתי</span><p>ECDHE (DH על עקומים אליפטיים) בכל חיבור TLS 1.3, SSH, IPsec (IKE), WireGuard ו-Signal. "E" = Ephemeral: מפתח חדש לכל חיבור, ולכן <b>Perfect Forward Secrecy</b>: גם אם המפתח הפרטי של השרת ידלוף מחר, חיבורים מהעבר לא ייפתחו.</p></div>
   </div>
 <h3>השלבים בדיוק</h3><div class="steps"><ol><li>ציבורי: ראשוני גדול N ויוצר G.</li><li>אליס בוחרת x סודי ושולחת X = G<sup>x</sup> mod N.</li><li>בוב בוחר y סודי ושולח Y = G<sup>y</sup> mod N.</li><li>אליס מחשבת K = Y<sup>x</sup> mod N, ובוב מחשב K = X<sup>y</sup> mod N. אותו ערך, והוא אף פעם לא עבר ברשת.</li></ol></div>
+<h3>הרעיון בלי מתמטיקה: קופסה ושני מנעולים</h3>
+<div class="col"><p>אליס רוצה לשלוח לבוב יהלום דרך שליח שגונב כל מה שלא נעול. לכל אחד מהם יש מנעול, ורק לבעלים שלו יש את המפתח.</p></div>
+<div class="steps"><ol><li>אליס נועלת את הקופסה במנעול <b>שלה</b> ושולחת. בוב לא יכול לפתוח.</li><li>בוב מוסיף את המנעול <b>שלו</b> ליד שלה ושולח בחזרה. עכשיו יש על הקופסה שני מנעולים.</li><li>אליס מסירה את המנעול שלה ושולחת שוב.</li><li>בוב פותח את המנעול שלו. היהלום הגיע, ואף מפתח לא נשלח.</li></ol></div>
+<div class="col"><p>זה עובד כי אפשר להסיר את המנעולים בסדר שונה מהסדר שבו הוסיפו אותם. Diffie-Hellman משתמש באותו חופש: העלאה בחזקת x ואז y נותנת אותה תוצאה כמו y ואז x. הוא גם זול יותר: הודעה אחת לכל כיוון במקום שלושה משלוחים.</p><div class="atk"><span class="tag">גם למנעולים יש אותה חולשה</span><p>השליח יכול להשאיר את הקופסה אצלו ולהוסיף <b>מנעול משלו</b> במקום המנעול של בוב. אליס רואה מנעול שני, מניחה שהוא של בוב, ומסירה את שלה. היא לא בדקה של מי המנעול. זו בדיוק התקפת ה-MITM על Diffie-Hellman, והפתרון זהה: לאמת את הצד השני.</p></div></div>
 </section>
 
 <section id="review">
@@ -345,9 +406,12 @@ R<sub>i</sub> = L<sub>i−1</sub> ⊕ F(K<sub>i</sub>, R<sub>i−1</sub>)</pre>
       <tr><td>3DES נוסחה ולמה EDE?</td><td>E<sub>K3</sub>(D<sub>K2</sub>(E<sub>K1</sub>(P))). תאימות ל-DES כשכל המפתחות שווים.</td></tr>
       <tr><td>DH עם G=7, N=23, x=3, y=6?</td><td>21, 4, K = 18.</td></tr>
       <tr><td>End-to-end מול Link?</td><td>E2E: רק הקצוות; Headers ודפוסי תעבורה גלויים. Link: כל צומת מפענח ומצפין.</td></tr>
-    </tbody>
+    <tr><td>CBC: הבלוק C5 נפגע בדרך. מה אבד?</td><td>M5 כולו, ואותם ביטים ב-M6. כל השאר תקין.</td></tr>
+<tr><td>CBC: ההצפנה אצל השולח נכשלה רק בבלוק 5. מה אבד?</td><td>רק M5: הבלוק C6 נבנה מאותו C5 שיש אצל המקבל.</td></tr>
+<tr><td>למה ב-CBC אפשר לפענח במקביל ולא להצפין?</td><td>הפענוח צריך רק בלוקים שהתקבלו. ההצפנה צריכה את התוצאה הקודמת.</td></tr>
+</tbody>
   </table></div>
-  <p class="src col">מקור: "06 Secret Key Cryptography 2015-07.pdf" (90 שקפים). Padding oracle, Logjam, Sweet32, Adobe, VENONA ושאר "עולם אמיתי" הם תוספות שלי.</p>
+  <p class="src col">מקור: "06 Secret Key Cryptography 2015-07.pdf" (90 שקפים). Padding oracle, Logjam, Sweet32, Adobe, VENONA ושאר "עולם אמיתי" הם תוספות שלי. עודכן אחרי השיעור של 9 בדצמבר 2026.</p>
 </section>
 
 <script>
