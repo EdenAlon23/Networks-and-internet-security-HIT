@@ -10,7 +10,7 @@
   const T = HE ? {
     nav: 'מבחני תרגול', eye: 'מבחני תרגול · אבטחת רשתות ומשרתת', h1: 'מבחנים לפי פרק ומבחן מסכם',
     lead: 'מבחן לכל פרק בקורס, ומבחן מסכם אחד על הכול. בכל מבחן יש שאלות אמריקאיות, שאלות השלמה ושאלות פתוחות. התשובות וההסברים מופיעים רק אחרי שמסיימים.',
-    tips: 'טיפים למבחן: מה נאמר בשיעורים ומה עולה מהמצגות', final: 'מבחן מסכם', finalD: 'כל הקורס, כ-18 שאלות', honest: 'השאלות מקוריות ונכתבו לאתר הזה על סמך ההרצאות והשיעורים. אלה לא שאלות ממבחנים קודמים. מספר השאלות במבחן המסכם, והחלוקה לחצי אמריקאיות וחצי כתיבה, נבחרו לפי מה שנאמר בשיעור. הניקוד הוא בחירה שלנו.',
+    tips: 'טיפים למבחן: רמזים מההרצאות ודגשים מהמצגות', final: 'מבחן מסכם', finalD: 'כל הקורס, כ-18 שאלות', honest: 'השאלות מקוריות ונכתבו לאתר הזה על סמך ההרצאות והשיעורים. אלה לא שאלות ממבחנים קודמים. מספר השאלות במבחן המסכם, והחלוקה לחצי אמריקאיות וחצי כתיבה, נבחרו לפי מה שנאמר בשיעור. הניקוד הוא בחירה שלנו.',
     qs: n => n + ' שאלות', last: s => 'ציון אחרון: ' + s, ch: 'פרק ', of: ' · מבחן', intro: 'ענו על הכול בלי לפתוח את הפרק, ואז לחצו על "סיום ובדיקה". אמריקאיות והשלמות נבדקות לבד. בשאלות הפתוחות משווים לתשובה לדוגמה ומסמנים מה כתבתם. התשובות נשמרות בלשונית הזאת עד שסוגרים אותה.',
     type: { mc: 'אמריקאית', fill: 'השלמה', open: 'פתוחה' }, pts: p => p + ' נק׳', q: 'שאלה ', part: 'סעיף ', choose: 'בחרו', write: 'התשובה שלכם',
     done: 'סיום ובדיקה', sure: n => (n === 1 ? 'שאלה אחת לא נענתה במלואה' : n + ' שאלות לא נענו במלואן') + '. ללחוץ שוב כדי לסיים', again: 'להתחיל מחדש', print: 'הדפסה / PDF', all: 'לכל המבחנים', read: 'לפרק',
@@ -18,7 +18,7 @@
   } : {
     nav: 'Practice exams', eye: 'Practice exams · Network and Server Security', h1: 'Exams by chapter, and a final exam',
     lead: 'One exam for every chapter of the course, and one final exam on everything. Each has multiple choice, completion and open questions. Answers and explanations appear only when you finish.',
-    tips: 'Exam tips: what was said in class and what the slides point to', final: 'Final exam', finalD: 'The whole course, about 18 questions', honest: 'The questions are original, written for this site from the lectures and lessons. They are not questions from past exams. The number of questions in the final, and its split into half multiple choice and half written, follow what was said in class. The points are our own choice.',
+    tips: 'Exam tips: hints from the lectures and points from the slides', final: 'Final exam', finalD: 'The whole course, about 18 questions', honest: 'The questions are original, written for this site from the lectures and lessons. They are not questions from past exams. The number of questions in the final, and its split into half multiple choice and half written, follow what was said in class. The points are our own choice.',
     qs: n => n + ' questions', last: s => 'Last score: ' + s, ch: 'Chapter ', of: ' · exam', intro: 'Answer everything without opening the chapter, then press "Finish and check". Multiple choice and completion are checked for you. For open questions, compare with the model answer and tick what you wrote. Your answers stay in this tab until you close it.',
     type: { mc: 'Multiple choice', fill: 'Completion', open: 'Open' }, pts: p => p + ' pts', q: 'Question ', part: 'Part ', choose: 'Choose', write: 'Your answer',
     done: 'Finish and check', sure: n => (n === 1 ? '1 question is' : n + ' questions are') + ' not fully answered. Press again to finish', again: 'Start over', print: 'Print / PDF', all: 'All exams', read: 'Read the chapter',
