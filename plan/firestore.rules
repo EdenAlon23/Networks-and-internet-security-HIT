@@ -1,0 +1,19 @@
+rules_version = '2';
+// One document per student, readable and writable only by that student (plan/cloud.js).
+// The e-mail must be verified, so nobody can open an account on someone else's address and wait for their data.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /accounts/{uid} {
+      function owner() { return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true; }
+      function okData() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['d', 't']) && d.keys().hasAll(['d', 't'])
+          && d.d is string && d.d.size() > 0 && d.d.size() <= 150000
+          && d.t == request.time;
+      }
+      allow get, delete: if owner();
+      allow create, update: if owner() && okData();
+      allow list: if false;
+    }
+  }
+}

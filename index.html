@@ -349,6 +349,8 @@ ol.sum-pts li::before{content:counter(sp);position:absolute;inset-inline-start:0
 .quiz-tools button,.quiz-tools select{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:.4rem .8rem;cursor:pointer}
 .quiz-tools button.pri{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
 </style>
+<link rel="stylesheet" href="plan/map.css">
+<link rel="stylesheet" href="plan/course.css">
 </head>
 <body>
 
@@ -383,6 +385,12 @@ ol.sum-pts li::before{content:counter(sp);position:absolute;inset-inline-start:0
 <script src="anim-net.js"></script>
 <script src="quiz.js"></script>
 <script src="summaries.js"></script>
+<script src="plan/config.js"></script>
+<script src="plan/core.js"></script>
+<script src="plan/cloud.js"></script>
+<script src="plan/account.js"></script>
+<script src="plan/course.js"></script>
+<script src="plan/map.js"></script>
 <script>
 (function(){
 'use strict';
@@ -467,7 +475,7 @@ const cache = {};
 let player = null;
 
 // ---------- rail ----------
-rail.innerHTML = '<a href="#home" data-ch="home"><span>⌂</span>' + L.intro + '</a>' + COURSES.map(k => '<div class="crs">' + esc(HE ? k.ht : k.t) + '</div>' + k.subj.map(g => '<div class="grp">' + esc(gT(g)) + '</div>' + g.ch.map(id => { const c = getCh(id); return '<a href="#ch-' + c.id + '" data-ch="' + c.id + '"><span>' + lab(c.id) + '</span>' + esc(cT(c)) + '</a>'; }).join('')).join('')).join('') + '<hr><a href="#sum" data-ch="sum"><span>≡</span>' + L.sums + '</a><a href="#quiz" data-ch="quiz"><span>✓</span>' + L.practice + '</a><a href="#videos" data-ch="videos"><span>▶</span>' + L.allAnim + '</a>';
+rail.innerHTML = '<a href="#home" data-ch="home"><span>⌂</span>' + L.intro + '</a><a href="#map" data-ch="map"><span>◎</span>' + Plan.nav + '</a>' + COURSES.map(k => '<div class="crs">' + esc(HE ? k.ht : k.t) + '</div>' + k.subj.map(g => '<div class="grp">' + esc(gT(g)) + '</div>' + g.ch.map(id => { const c = getCh(id); return '<a href="#ch-' + c.id + '" data-ch="' + c.id + '"><span>' + lab(c.id) + '</span>' + esc(cT(c)) + '</a>'; }).join('')).join('')).join('') + '<hr><a href="#sum" data-ch="sum"><span>≡</span>' + L.sums + '</a><a href="#quiz" data-ch="quiz"><span>✓</span>' + L.practice + '</a><a href="#videos" data-ch="videos"><span>▶</span>' + L.allAnim + '</a>';
 rail.setAttribute('aria-label', L.chapters);
 const qInput = $('#q'); qInput.placeholder = L.search; qInput.setAttribute('aria-label', L.searchLabel);
 const langBtn = $('#langBtn'); langBtn.textContent = L.lang; langBtn.setAttribute('aria-label', L.langLabel); langBtn.lang = HE ? 'en' : 'he';
@@ -557,6 +565,7 @@ function homeHe(){
 function home(){ stopPlayer(); setOn('home'); HE ? homeHe() : homeEn(); wireReset(); window.scrollTo(0, 0); }
 // two-step reset instead of confirm(): no blocking dialog, and a stray tap can't wipe a semester of progress
 function wireReset(){
+  Plan.home(main);
   const b = $('.prog-reset', main); if (!b) return;
   let armed = false, t;
   b.onclick = () => {
@@ -700,6 +709,9 @@ function route(){
   const h = location.hash.slice(1);
   if (!h || h === 'home') return home();
   if (h === 'videos') return videos();
+  if (h === 'plan' || h === 'plan-edit') return Plan.page(h.slice(5));
+  if (h === 'map' || /^map-\d\d$/.test(h)) return Plan.course(h.slice(4));
+  if (h === 'account') return Plan.account();
   if (h === 'quiz' || h.startsWith('quiz-')) return quizPage(h.slice(5));
   if (h.startsWith('v-')) return Anim.scenarios.some(s => s.id === h.slice(2)) ? videos(h.slice(2)) : notFound();
   if (h === 'sum') return summaries();
@@ -708,6 +720,7 @@ function route(){
   if (m) return chapter(m[1], m[2]);
   notFound();
 }
+Plan.init({ COURSES, Progress, load, getCh, cT, lab, esc, main, setOn, stopPlayer });
 window.addEventListener('hashchange', route);
 // in-chapter anchors (#why) → scroll inside current chapter, keep the route
 main.addEventListener('click', e => {
