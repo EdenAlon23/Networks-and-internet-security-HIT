@@ -4,7 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
 
 const server = http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
@@ -98,10 +98,37 @@ const check = (name, ok, detail) => { if (ok) { passed++; console.log('  ok   ' 
     check('quiz: reset clears the score', /: 0 \/ 0 /.test(await p.locator('.quiz .score').first().textContent()));
     await ctx.close();
   }
+  // practice exams: answers survive a reload, unanswered questions need a second press, a perfect paper scores 100
+  for (const lang of ['en', 'he']) {
+    const [ctx, p] = await open(lang);
+    await p.goto(B + '#exam'); await p.waitForSelector('.cards .card');
+    check(`${lang}: the exam list has 13 chapter exams and a final`, await p.locator('.cards .card').count() === 14);
+    await p.goto(B + '#exam-08'); await p.waitForSelector('.x-form');
+    check(`${lang}: no answers are shown before the exam is finished`, await p.locator('.x-res:visible').count() === 0);
+    await p.click('.x-go'); check(`${lang}: an unanswered exam asks before it ends`, await p.locator('.x-form.checked').count() === 0);
+    await p.evaluate(() => { // answer everything correctly, from the data
+      const set = (f, v) => { f.value = v; f.dispatchEvent(new Event('input', { bubbles: true })); };
+      EXAM_DATA['08'].q.forEach((q, i) => { const el = document.querySelector('[data-n="' + i + '"]');
+        if (q.t === 'mc') el.querySelector('input[value="' + q.a + '"]').click();
+        else if (q.t === 'fill') q.parts.forEach((x, k) => set(el.querySelector('[data-k="' + k + '"]'), x.s ? x.a : ' ' + x.a[0] + ' '));
+        else set(el.querySelector('textarea'), 'my <b>answer</b>'); });
+    });
+    await p.reload(); await p.waitForSelector('.x-form');
+    check(`${lang}: answers survive a reload`, await p.locator('.x-item input:checked').count() === 4 && await p.locator('textarea').first().inputValue() === 'my <b>answer</b>');
+    await p.click('.x-go');
+    check(`${lang}: automatic questions are graded`, /70 \/ 100/.test(await text(p, '.x-score')), await text(p, '.x-score'));
+    for (const c of await p.locator('.x-tick input').all()) await c.check();
+    check(`${lang}: ticking the rubric completes the score`, /100 \/ 100/.test(await text(p, '.x-score')), await text(p, '.x-score'));
+    await p.goto(B + '#exam'); await p.waitForSelector('.cards .card'); check(`${lang}: the list shows the last score`, /100/.test(await text(p, '.card[href="#exam-08"] .meta')));
+    await p.goto(B + '#exam-99'); await p.waitForTimeout(200); check(`${lang}: an unknown exam shows "not found"`, /not found|לא נמצא/i.test(await text(p, '#main h1')));
+    await p.goto(B + '#ch-05'); await p.waitForSelector('.x-btn'); await p.click('.x-btn >> nth=0'); await p.waitForSelector('.x-form');
+    check(`${lang}: a chapter links to its exam`, p.url().endsWith('#exam-05'));
+    await ctx.close();
+  }
   // 5. every page loads without errors or sideways scrolling on a phone, in both languages
   {
     const [ctx, p] = await open('en');
-    await p.goto(B); const routes = await p.evaluate(() => ['home', 'videos', 'quiz', 'sum', ...[...document.querySelectorAll('#rail a[data-ch]')].map(a => a.getAttribute('href').slice(1))]);
+    await p.goto(B); const routes = await p.evaluate(() => ['home', 'videos', 'quiz', 'sum', 'exam-07', 'exam-final', ...[...document.querySelectorAll('#rail a[data-ch]')].map(a => a.getAttribute('href').slice(1))]);
     await ctx.close();
     for (const lang of ['en', 'he']) {
       const [c, q] = await open(lang, { viewport: { width: 360, height: 740 } });

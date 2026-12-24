@@ -37,6 +37,7 @@ Every security chapter opens with a "Before you start" box linking to the networ
 ### Course aids
 
 - **T01 Teaching and exam guide:** how the two courses connect, what to show in each lesson, the misconception to address in each chapter, and a two-week exam plan.
+- **T02 Exam tips, Network and Server Security:** what was said in class, how to answer, and points to stress from the slides, each marked by source.
 
 ### Features
 
@@ -45,6 +46,8 @@ Every security chapter opens with a "Before you start" box linking to the networ
 - **Worked examples** in exam format for every calculation topic.
 - **173 practice questions** with explanations: a quiz at the end of every topic chapter, and a practice page that builds mixed sets per chapter or per course.
 - **A summary for every chapter** (English and Hebrew): the big idea, the key points with links to each section, and what to remember for the exam. A "Chapter summary" button opens it from each chapter, and the summaries page shows a whole course at once, ready to print as a revision booklet.
+- **Practice exams** (`#exam`). One exam for each of the 13 security chapters and a final exam on the whole course: multiple choice, completion and open questions. The first two are graded automatically; open questions show a model answer and a checklist. All questions are original.
+- **Exam tips** (`#ch-t02`). What was said in class about the exam, the question types described, and points to stress from the slides. Every item is marked by its source.
 - **Course map with personal tracking** (`#map`). The whole security course on one map: 12 stations and 123 topics in order, with prerequisites, common mistakes and self-check questions. Every student ticks topics on their own copy, and chapter ticks and quiz scores show up on it.
 - **Personal plan** (`#plan`). Pick topics on the map or in a form, add an exam date and study days, and get a daily schedule. It adds the groundwork each topic builds on, moves missed days, plans spaced reviews, reacts to quiz scores, and exports to a calendar. Saved in the browser. Details and setup: [docs/learning-map.md](docs/learning-map.md).
 - **Optional accounts** (`#account`). Students can sign in with Google or e-mail to keep their progress on every device, connect both to one account, and delete it at any time.
@@ -70,6 +73,7 @@ anim.js        animation player and the security-course scenarios
 anim-net.js    networks-course scenarios (English + Hebrew narration)
 anim-he.js     Hebrew titles and narration for the security animations
 quiz.js        question bank (English + Hebrew) and quiz engine
+exam/          practice exams: exam.js (pages, grading, diagrams), data-*.js (questions, loaded on demand)
 summaries.js   chapter summaries (English + Hebrew)
 plan/          learning map: course map, personal plan, accounts, database rules
 ch/*.html      one HTML fragment per chapter (English)

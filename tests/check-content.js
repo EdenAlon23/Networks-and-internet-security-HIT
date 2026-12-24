@@ -24,6 +24,7 @@ for (const lang of ['', 'he/']) for (const c of CH) {
 }
 // ---------- links: cross-chapter, in-page, EN/HE parity ----------
 const known = new Set(CH.map(c => c.id));
+const EX = Object.assign({}, ...['data-1', 'data-2', 'data-final'].map(f => load(`exam/${f}.js`).EXAM_DATA)), exams = new Set(Object.keys(EX));
 for (const lang of ['', 'he/']) for (const c of CH) {
   const s = pages[lang + c.id]; if (!s) continue;
   for (const [, h] of s.matchAll(/href="#([^"]*)"/g)) {
@@ -31,7 +32,8 @@ for (const lang of ['', 'he/']) for (const c of CH) {
     if (m) {
       if (!known.has(m[1])) note(`${lang}${c.file}: link to unknown chapter #${h}`);
       else if (m[2] && !ids[lang + m[1]].has(m[2])) note(`${lang}${c.file}: #${h} points to a missing section`);
-    } else if (!/^(v-|quiz|sum|home$|videos$)/.test(h) && !ids[lang + c.id].has(h)) note(`${lang}${c.file}: in-page anchor #${h} is missing`);
+    } else if (/^exam-/.test(h)) { if (!exams.has(h.slice(5))) note(`${lang}${c.file}: link to unknown exam #${h}`);
+    } else if (!/^(v-|quiz|sum|exam|home$|videos$)/.test(h) && !ids[lang + c.id].has(h)) note(`${lang}${c.file}: in-page anchor #${h} is missing`);
   }
 }
 for (const c of CH) {
@@ -66,6 +68,31 @@ for (const [ch, list] of Object.entries(D)) {
 // options are shuffled when shown: check that quiz.js still does that
 if (!/shuffle\(it0\.o\.map/.test(read('quiz.js'))) note('quiz.js: options are no longer shuffled at render time');
 
+// ---------- practice exams ----------
+let ne = 0; const FIGS = [...read('exam/exam.js').matchAll(/^ {4}(\w+): \(\) => svg/gm)].map(m => m[1]);
+for (const [id, x] of Object.entries(EX)) {
+  if (id !== 'final' && !known.has(id)) note(`exam: unknown chapter ${id}`);
+  const sum = x.q.reduce((n, q) => n + q.p, 0); if (sum !== 100) note(`exam ${id}: points add up to ${sum}, not 100`);
+  for (const t of ['mc', 'fill', 'open']) if (!x.q.some(q => q.t === t)) note(`exam ${id}: no ${t} question`);
+  x.q.forEach((q, i) => {
+    ne++; const tag = `exam ${id} #${i + 1}`, pair = (v, what, he) => { // he: must contain Hebrew
+      if (!Array.isArray(v)) return; if (v.length !== 2 || !v[0] || !v[1]) return note(`${tag}: ${what} is missing a language`);
+      if (HEB.test(v[0])) note(`${tag}: English ${what} contains Hebrew`); if (he && !HEB.test(v[1])) note(`${tag}: Hebrew ${what} is not translated`);
+      for (const s of v) if ((s.match(/~/g) || []).length % 2 || (s.match(/`/g) || []).length % 2) note(`${tag}: unpaired ~ or \` in "${s.slice(0, 50)}"`);
+    };
+    pair(q.q, 'question', true); if (q.fig && !FIGS.includes(q.fig)) note(`${tag}: unknown figure ${q.fig}`);
+    const key = plain(q.q[0]).trim().toLowerCase(); if (seen.has(key)) note(`${tag}: same question as ${seen.get(key)}`); else seen.set(key, tag);
+    if (q.t === 'mc') {
+      pair(q.e, 'explanation', true); q.o.forEach(o => pair(o, 'option'));
+      if (q.o.length !== 4 || !(q.a >= 0 && q.a < 4)) note(`${tag}: needs 4 options and a valid answer`);
+      for (const k of [0, 1]) { const v = q.o.map(o => Array.isArray(o) ? o[k] : o); if (new Set(v).size !== 4) note(`${tag}: two options are the same`); const w = v.filter((_, j) => j !== q.a).reduce((n, s) => n + s.length, 0) / 3; if (v[q.a].length / w > 2) note(`${tag}: the right answer is over 2x longer than the wrong ones`); }
+    } else if (q.t === 'fill') {
+      pair(q.e, 'explanation', true);
+      q.parts.forEach((p, k) => { pair(p.l, `part ${k + 1}`); for (const l of p.l) if (l.split('___').length !== 2) note(`${tag} part ${k + 1}: needs exactly one ___`); if (p.s ? !p.s[p.a] : !p.a.length) note(`${tag} part ${k + 1}: no valid answer`); (p.s || []).forEach(o => pair(o, 'option')); });
+    } else { pair(q.m, 'model answer', true); if (q.r.length < 3) note(`${tag}: rubric needs at least 3 lines`); q.r.forEach(r => pair(r, 'rubric line')); }
+  });
+}
+
 // ---------- summaries ----------
 const S = load('summaries.js').SUMMARY || {};
 for (const [id, v] of Object.entries(S)) {
@@ -79,6 +106,6 @@ for (const [id, v] of Object.entries(S)) {
   });
 }
 
-console.log(`${CH.length} chapters × 2 languages, ${nq} quiz questions, ${Object.keys(S).length} summaries checked.`);
+console.log(`${CH.length} chapters × 2 languages, ${nq} quiz questions, ${Object.keys(S).length} summaries, ${exams.size} exams with ${ne} questions checked.`);
 if (problems.length) { console.error(`\n${problems.length} problem(s):`); problems.forEach(p => console.error(' - ' + p)); process.exit(1); }
 console.log('No problems found.');
