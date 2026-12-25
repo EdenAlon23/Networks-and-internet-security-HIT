@@ -5,7 +5,7 @@
   'use strict';
   const HE = window.LANG === 'he';
   const T = HE ? {
-    h1: 'מפת הלמידה לאבטחת רשתות ומרשתת', lead: 'הקורס הוא כבל אחד עם ארבעה זוגות. כל זוג הוא קו לימוד, וכל תחנה עליו היא נושא מההרצאות. בחרו תחנה כדי לראות מה ללמוד בה ובאיזה סדר, וסמנו מה כבר למדתם.',
+    h1: 'מפת הלמידה לאבטחת רשתות ומשרתת', lead: 'הקורס הוא כבל אחד עם ארבעה זוגות. כל זוג הוא קו לימוד, וכל תחנה עליו היא נושא מההרצאות. בחרו תחנה כדי לראות מה ללמוד בה ובאיזה סדר, וסמנו מה כבר למדתם.',
     map: 'מפת התחנות', count: (n, all, st) => n ? n + ' מתוך ' + all + ' נושאים' : all + ' נושאים ב-' + st + ' תחנות', start: 'להתחיל עם ', go: 'להמשיך עם ', all: 'כל התחנות הושלמו. זה הזמן לשאלות הבדיקה.',
     full: 'הושלמה', of: (n, m) => n + ' מתוך ' + m, topics: n => n + ' נושאים', today: 'היום', need: 'ללמוד קודם', weak: 'לחזק',
     pre: 'ללמוד קודם: ', noPre: 'אפשר להתחיל כאן, אין תחנות קודמות.', opens: 'פותחת את: ', week: w => '. ב-2025 נלמד בשיעור ' + w, date: d => '. בהקלטות 2026: ' + d,
@@ -145,7 +145,7 @@
     if (!X.cat() || !window.COURSE_MAP) { X.mount('<p class="loading">' + X.esc(T.load) + '</p>'); await X.catalog(); const m = location.hash.match(/^#map(?:-(\d\d))?$/); if (!m) return; id = m[1]; }
     if (!window.COURSE_MAP) return void X.mount('<p class="loading">' + X.esc(T.fail) + '</p>');
     if (!M) { M = COURSE_MAP; by = Object.fromEntries(M.stations.map(s => [s.id, s])); }
-    const s = by[id];
+    const s = by[id]; if (id && !s) return void X.S.notFound();
     if (!root || !root.isConnected) build();
     show(s || nextStation(overlay()) || M.stations[0]); draw();
     if (s) { const el = $('.cm-st'); el.scrollIntoView(); el.focus({ preventScroll: true }); } else window.scrollTo(0, 0);

@@ -13,7 +13,7 @@
     tips: 'טיפים למבחן: רמזים מההרצאות ודגשים מהמצגות', final: 'מבחן מסכם', finalD: 'כל הקורס, כ-18 שאלות', honest: 'השאלות מקוריות ונכתבו לאתר הזה על סמך ההרצאות והשיעורים. אלה לא שאלות ממבחנים קודמים. מספר השאלות במבחן המסכם, והחלוקה לחצי אמריקאיות וחצי כתיבה, נבחרו לפי מה שנאמר בשיעור. הניקוד הוא בחירה שלנו.',
     qs: n => n + ' שאלות', last: s => 'ציון אחרון: ' + s, ch: 'פרק ', of: ' · מבחן', intro: 'ענו על הכול בלי לפתוח את הפרק, ואז לחצו על "סיום ובדיקה". אמריקאיות והשלמות נבדקות לבד. בשאלות הפתוחות משווים לתשובה לדוגמה ומסמנים מה כתבתם. התשובות נשמרות בלשונית הזאת עד שסוגרים אותה.',
     type: { mc: 'אמריקאית', fill: 'השלמה', open: 'פתוחה' }, pts: p => p + ' נק׳', q: 'שאלה ', part: 'סעיף ', choose: 'בחרו', write: 'התשובה שלכם',
-    done: 'סיום ובדיקה', sure: n => (n === 1 ? 'שאלה אחת לא נענתה במלואה' : n + ' שאלות לא נענו במלואן') + '. ללחוץ שוב כדי לסיים', again: 'להתחיל מחדש', print: 'הדפסה / PDF', all: 'לכל המבחנים', read: 'לפרק',
+    done: 'סיום ובדיקה', sure: n => (n === 1 ? 'שאלה אחת לא נענתה במלואה' : n + ' שאלות לא נענו במלואן') + '. ללחוץ שוב כדי לסיים', again: 'להתחיל מחדש', wipe: 'התשובות יימחקו. ללחוץ שוב כדי לאשר', print: 'הדפסה / PDF', all: 'לכל המבחנים', read: 'לפרק',
     right: 'נכון. ', wrong: 'לא נכון. ', noAns: 'לא נענתה. ', exp: 'תשובה: ', same: 'כתבתי תשובה שקולה', model: 'תשובה לדוגמה', rub: 'סמנו מה הופיע בתשובה שלכם:', score: 'ציון', selfN: 'הציון כולל את הסימונים שלכם בשאלות הפתוחות. עברו עליהן כדי להשלים אותו.', load: 'טוען…', err: 'לא ניתן לטעון את המבחן. רעננו את הדף כדי לנסות שוב.', btn: 'מבחן על הפרק', fig: 'תרשים לשאלה'
   } : {
     nav: 'Practice exams', eye: 'Practice exams · Network and Server Security', h1: 'Exams by chapter, and a final exam',
@@ -21,7 +21,7 @@
     tips: 'Exam tips: hints from the lectures and points from the slides', final: 'Final exam', finalD: 'The whole course, about 18 questions', honest: 'The questions are original, written for this site from the lectures and lessons. They are not questions from past exams. The number of questions in the final, and its split into half multiple choice and half written, follow what was said in class. The points are our own choice.',
     qs: n => n + ' questions', last: s => 'Last score: ' + s, ch: 'Chapter ', of: ' · exam', intro: 'Answer everything without opening the chapter, then press "Finish and check". Multiple choice and completion are checked for you. For open questions, compare with the model answer and tick what you wrote. Your answers stay in this tab until you close it.',
     type: { mc: 'Multiple choice', fill: 'Completion', open: 'Open' }, pts: p => p + ' pts', q: 'Question ', part: 'Part ', choose: 'Choose', write: 'Your answer',
-    done: 'Finish and check', sure: n => (n === 1 ? '1 question is' : n + ' questions are') + ' not fully answered. Press again to finish', again: 'Start over', print: 'Print / PDF', all: 'All exams', read: 'Read the chapter',
+    done: 'Finish and check', sure: n => (n === 1 ? '1 question is' : n + ' questions are') + ' not fully answered. Press again to finish', again: 'Start over', wipe: 'This deletes your answers. Press again to confirm', print: 'Print / PDF', all: 'All exams', read: 'Read the chapter',
     right: 'Correct. ', wrong: 'Not correct. ', noAns: 'Not answered. ', exp: 'Answer: ', same: 'My answer means the same', model: 'Model answer', rub: 'Tick what your answer covered:', score: 'Score', selfN: 'The score includes your own ticks on the open questions. Go over them to complete it.', load: 'Loading…', err: 'Could not load the exam. Refresh the page to try again.', btn: 'Chapter exam', fig: 'Diagram for the question'
   };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,9 +31,13 @@
   // a model answer written as "1. ... 2. ..." gets one line per step
   const steps = p => { const s = raw(p); return tx(s.startsWith('1. ') ? s.replace(/ (?=[2-9]\. )/g, '\n') : s); };
   const plain = p => raw(p).replace(/[~`]/g, '');
-  const norm = s => String(s).toLowerCase().replace(/[\s,.;:'"`´׳״’()\[\]{}\-–_/\\]+/g, '').replace(/^ה(?=[א-ת]{3})/, '');
-  const jget = (st, k, d) => { try { return JSON.parse(st.getItem(k)) || d; } catch (e) { return d; } };
-  const jset = (st, k, v) => { try { st.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: the exam still works */ } };
+  // in a number or an address the point, the minus and the slash carry meaning (99.9 is not 999, 9 is not .9). Only thousands commas, spaces and a % are optional
+  const number = s => s.toLowerCase().replace(/[−–]/g, '-').replace(/[\s'"`()\[\]]+/g, '').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/(\d),(?=\d)/g, '$1.').replace(/[.%]+$/, '');
+  const norm = s => /\d/.test(s) ? number(String(s)) : String(s).toLowerCase().replace(/[\s,.;:'"`´׳״’()\[\]{}\-–_/\\]+/g, '').replace(/^ה(?=[א-ת]{3})/, '');
+  // stores are passed by name: when the browser blocks storage, even reading window.sessionStorage throws
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const jget = (st, k, d) => { try { const v = JSON.parse(window[st].getItem(k)); return isObj(v) ? v : d; } catch (e) { return d; } };
+  const jset = (st, k, v) => { try { window[st].setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: the exam still works */ } };
   let S, loading;
 
   // ---------- diagrams: "name the boxes" and "what runs on each arrow", as described in class ----------
@@ -60,7 +64,7 @@
 
   // ---------- list of exams ----------
   function list(D) {
-    const last = jget(localStorage, KEY, {}), sc = id => (last[id] && Number.isFinite(last[id].s) ? '<span class="meta">' + T.last(last[id].s) + '</span>' : '');
+    const last = jget('localStorage', KEY, {}), sc = id => (last[id] && Number.isFinite(last[id].s) ? '<span class="meta">' + T.last(last[id].s) + '</span>' : '');
     const card = (id, d) => '<a class="card" href="#exam-' + id + '"><span class="num">' + (id === 'final' ? '★' : T.ch + id) + '</span><b>' + esc(title(id)) + '</b><small>' + d + '</small>' + sc(id) + '</a>';
     return '<header class="top"><div class="eyebrow">' + T.eye + '</div><h1>' + T.h1 + '</h1><p class="lead">' + T.lead + '</p><div class="sum-acts"><a class="pri" href="#exam-final">' + T.final + '</a><a href="#ch-t02">' + T.tips + '</a></div></header>'
       + '<div class="cards">' + ORDER.filter(id => D[id]).map(id => card(id, T.qs(D[id].q.length))).join('') + card('final', T.finalD) + '</div><p class="note">' + T.honest + '</p>';
@@ -88,12 +92,19 @@
   }
   const full = (q, a) => (q.t === 'mc' ? a !== undefined : q.t === 'fill' ? q.parts.every((_, k) => a && String(a[k] || '').trim() !== '') : !!(a && a.trim()));
 
+  // a saved draft is used only if it fits the exam; an entry of the wrong kind is dropped
+  function draft(st, ex) {
+    if (!st || !isObj(st.a) || !isObj(st.m) || !Array.isArray(st.ord) || st.ord.length !== ex.q.length) return null;
+    if (!ex.q.every((q, i) => q.t !== 'mc' || (Array.isArray(st.ord[i]) && st.ord[i].length === q.o.length && q.o.every((_, k) => st.ord[i].includes(k))))) return null;
+    ex.q.forEach((q, i) => { const a = st.a[i]; if (q.t === 'mc' ? !q.o.some((_, k) => String(k) === a) : q.t === 'fill' ? !isObj(a) : typeof a !== 'string') delete st.a[i]; if (!isObj(st.m[i])) delete st.m[i]; });
+    return st;
+  }
   function paper(w, id, ex) {
     const dk = DRAFT + id, shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     // st: a = answers, m = the student's own ticks, ord = option order, done = checked
-    let st = jget(sessionStorage, dk, null);
-    if (!st || !st.ord || st.ord.length !== ex.q.length) st = { a: {}, m: {}, ord: ex.q.map(q => (q.t === 'mc' ? shuffle(q.o.map((_, k) => k)) : 0)), done: false };
-    const Q = ex.q.map((q, i) => Object.assign({}, q, { ord: st.ord[i] })), save = () => jset(sessionStorage, dk, st);
+    let st = draft(jget('sessionStorage', dk, null), ex);
+    if (!st) st = { a: {}, m: {}, ord: ex.q.map(q => (q.t === 'mc' ? shuffle(q.o.map((_, k) => k)) : 0)), done: false };
+    const Q = ex.q.map((q, i) => Object.assign({}, q, { ord: st.ord[i] })), save = () => jset('sessionStorage', dk, st);
     w.innerHTML = '<header class="top"><div class="eyebrow">' + (id === 'final' ? T.eye : T.ch + id + T.of) + '</div><h1>' + esc(id === 'final' ? T.final : title(id)) + '</h1><p class="lead">' + T.intro + '</p><div class="sum-acts">' + (id === 'final' ? '<a href="#ch-t02">' + T.tips + '</a>' : '<a href="#ch-' + id + '">' + T.read + '</a>') + '<a href="#exam">' + T.all + '</a><button type="button" class="x-print">' + T.print + '</button></div></header>'
       + '<form class="x-form" novalidate>' + Q.map((q, i) => '<section class="x-item" data-n="' + i + '">' + ask(q, i) + '</section>').join('') + '<div class="x-end"><button type="submit" class="x-go">' + T.done + '</button><button type="button" class="x-again">' + T.again + '</button><p class="x-score" role="status" tabindex="-1"></p></div></form>';
     const form = w.querySelector('form'), go = w.querySelector('.x-go'), out = w.querySelector('.x-score');
@@ -108,7 +119,7 @@
     const total = () => {
       const s = Math.round(Q.reduce((n, q, i) => n + points(q, st.a[i], st.m[i]), 0)), max = Q.reduce((n, q) => n + q.p, 0);
       out.innerHTML = '<b>' + T.score + ': <bdi dir="ltr">' + s + ' / ' + max + '</bdi></b> ' + T.selfN;
-      const all = jget(localStorage, KEY, {}); all[id] = { s, d: new Date().toISOString().slice(0, 10) }; jset(localStorage, KEY, all);
+      const all = jget('localStorage', KEY, {}); all[id] = { s, d: new Date().toISOString().slice(0, 10) }; jset('localStorage', KEY, all);
     };
     const tick = (i, k, label) => '<label class="x-tick"><input type="checkbox" data-m="' + i + '" data-r="' + k + '"' + ((st.m[i] || {})[k] ? ' checked' : '') + '> <span>' + label + '</span></label>';
     function check() {
@@ -147,7 +158,9 @@
       if (miss && !go.dataset.armed) { go.dataset.armed = '1'; go.textContent = T.sure(miss); return; }
       check(); out.focus({ preventScroll: true }); out.scrollIntoView({ block: 'center' });
     });
-    w.querySelector('.x-again').onclick = () => { try { sessionStorage.removeItem(dk); } catch (e) {} paper(w, id, ex); window.scrollTo(0, 0); };
+    // two presses while there are unchecked answers: the button sits next to "Finish"
+    const again = w.querySelector('.x-again');
+    again.onclick = () => { if (!st.done && Object.keys(st.a).length && !again.dataset.armed) { again.dataset.armed = '1'; again.textContent = T.wipe; setTimeout(() => { again.dataset.armed = ''; again.textContent = T.again; }, 4000); return; } try { sessionStorage.removeItem(dk); } catch (e) {} paper(w, id, ex); window.scrollTo(0, 0); };
     w.querySelector('.x-print').onclick = () => window.print();
     if (st.done) check();
   }
