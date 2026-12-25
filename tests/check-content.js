@@ -107,8 +107,9 @@ for (const [id, v] of Object.entries(S)) {
   });
 }
 
-// ---------- the course has one Hebrew name everywhere; text colors are readable on their backgrounds (WCAG AA, 4.5:1) ----------
+// ---------- the course has one name in each language everywhere; text colors are readable on their backgrounds (WCAG AA, 4.5:1) ----------
 for (const f of ['index.html', 'README.md', 'exam/exam.js', 'plan/course.js', 'plan/course-he.js', 'plan/map.js', ...CH.map(c => 'ch/he/' + c.file)]) if (/משרתת/.test(read(f))) note(`${f}: the course is called "אבטחת רשתות ומרשתת"`);
+for (const f of ['index.html', 'README.md', 'exam/exam.js', 'plan/course.js', 'plan/course-en.js', 'plan/map.js', ...CH.map(c => 'ch/' + c.file)]) if (/Server Security/i.test(read(f))) note(`${f}: the course is called "Network and Internet Security"`);
 const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 for (const [theme, at] of [['light', ':root{'], ['dark', ':root[data-theme="dark"]{']]) {
