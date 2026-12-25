@@ -125,6 +125,56 @@ const check = (name, ok, detail) => { if (ok) { passed++; console.log('  ok   ' 
     check(`${lang}: a chapter links to its exam`, p.url().endsWith('#exam-05'));
     await ctx.close();
   }
+  // a wrong number must not pass because its point was dropped, and usual ways to write a right one still pass
+  {
+    const [ctx, p] = await open();
+    const grade = async (id, n, vals) => { await p.goto(B + '#exam-' + id); await p.waitForSelector('.x-form'); await p.evaluate(([n, vals]) => { document.querySelectorAll('[data-n="' + n + '"] [data-k]').forEach((f, k) => { f.value = vals[k]; f.dispatchEvent(new Event('input', { bubbles: true })); }); }, [n, vals]); await p.click('.x-go'); await p.click('.x-go'); const r = await p.$$eval('[data-n="' + n + '"] li', l => l.map(e => e.className).join()); await p.evaluate(() => { sessionStorage.clear(); }); await p.goto(B + '#home'); await p.waitForTimeout(50); return r; };
+    const wrong = [await grade('12', 4, ['-9', '99.9', '9']), await grade('09', 5, ['20.3.0.113.5', '6.1000', '198.51.1007', '-61000', '45.00'])];
+    check('exam: 99.9 for 999, 9 for 0.9 and a shifted IP address are graded wrong', wrong.every(r => /^bad(,bad)*$/.test(r)), wrong);
+    const right = [await grade('12', 4, ['9', ' 1,000 ', '0.9 %']), await grade('09', 5, ['203.0.113.5', '61,000', '198.51.100.7 ', '61000', '4500.'])];
+    check('exam: spaces, thousands commas and % do not fail a right number', right.every(r => /^ok(,ok)*$/.test(r)), right);
+    // one press on "Start over" must not delete answers
+    await p.goto(B + '#exam-07'); await p.waitForSelector('.x-form'); await p.locator('textarea').first().fill('long answer');
+    await p.click('.x-again'); check('exam: one press on "Start over" keeps the answers', await p.locator('textarea').first().inputValue() === 'long answer');
+    await p.click('.x-again'); check('exam: a second press starts over', await p.locator('textarea').first().inputValue() === '');
+    await ctx.close();
+  }
+  // damaged or blocked storage: the exam still opens, is graded and shows a score
+  {
+    const before = errors.length, bad = [], ord = Array(8).fill([0, 1, 2, 3]);
+    const finish = async (p, name) => { try { await p.goto(B + '#exam-08'); await p.waitForSelector('.x-form', { timeout: 3000 }); if (await p.locator('.x-go').isVisible()) { await p.click('.x-go'); await p.click('.x-go'); } if (!/ \/ 100/.test(await text(p, '.x-score')) || await p.locator('.x-item').count() !== 8) bad.push(name); } catch (e) { bad.push(name); } };
+    const cases = [['netsec-exams', '"x"'], ['netsec-exams', '5'], ['draft', { ord }], ['draft', { a: 5, m: null, ord, done: true }], ['draft', { a: { 0: '"]x' }, m: {}, ord }], ['draft', { a: {}, m: {}, ord: Array(8).fill(0) }]];
+    for (const [k, v] of cases) { const [ctx, p] = await open(); await ctx.addInitScript(([k, v]) => { k === 'draft' ? sessionStorage.setItem('netsec-exam-draft-08', JSON.stringify(v)) : localStorage.setItem(k, v); }, [k, v]); await finish(p, k + ' ' + JSON.stringify(v).slice(0, 40)); await ctx.close(); }
+    const [ctx, p] = await open(); await ctx.addInitScript(() => { for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new DOMException('blocked', 'SecurityError'); } }); });
+    await finish(p, 'storage blocked');
+    check('exam: opens and grades with damaged or blocked storage', !bad.length && errors.length === before, [bad, errors.slice(before, before + 2)]); errors.length = before;
+    await p.click('#langBtn'); await p.waitForTimeout(400); check('the language button works when storage is blocked', await p.evaluate(() => window.LANG) === 'he' && p.url().endsWith('#exam-08'));
+    await ctx.close();
+  }
+  // in-page links stay in their chapter, also when a section shares its name with a page
+  for (const lang of ['en', 'he']) {
+    const [ctx, p] = await open(lang); await p.goto(B); const chs = await p.evaluate(() => [...document.querySelectorAll('#rail a[href^="#ch-"]')].map(a => a.getAttribute('href'))); let n = 0; const left = [];
+    for (const c of chs) {
+      await p.evaluate(h => { location.hash = h; }, c); await p.waitForFunction(() => document.querySelector('#main nav.toc')); await p.waitForTimeout(60);
+      const r = await p.evaluate(async c => { const out = [], as = [...document.querySelectorAll('#main nav.toc a')]; for (const a of as) { a.click(); if (location.hash !== c) { out.push(c + ' ' + a.getAttribute('href')); break; } } return [as.length, out]; }, c); n += r[0]; left.push(...r[1]);
+    }
+    check(`${lang}: ${n} contents links stay in their chapter`, n > 200 && !left.length, left);
+    for (const h of ['#sum-99', '#quiz-zzz', '#map-99']) { await p.goto(B + h); await p.waitForTimeout(400); check(`${lang}: ${h} shows "not found"`, /not found|לא נמצא/i.test(await text(p, '#main h1')), await text(p, '#main h1')); }
+    await p.goto(B + '#quiz'); const empty = await p.evaluate(() => [...document.querySelectorAll('#qzSel option')].filter(o => { o.parentElement.parentElement.value = o.value; o.parentElement.parentElement.dispatchEvent(new Event('change')); return !document.querySelector('#qzHost .qq'); }).map(o => o.textContent));
+    check(`${lang}: every choice on the practice page has questions`, !empty.length, empty);
+    await ctx.close();
+  }
+  // typing before the index is ready, Hebrew names of terms that the pages keep in English, and scrolling boxes by keyboard
+  {
+    const [ctx, p] = await open(); await p.route('**/ch/*.html', async r => { await new Promise(x => setTimeout(x, 700)); r.continue(); });
+    await p.goto(B); await p.fill('#q', 'honeypot'); await p.waitForTimeout(2500);
+    check('search: results appear by themselves when the index is ready', await p.locator('#results .res').count() > 0, await text(p, '#results')); await ctx.close();
+    const [c2, h] = await open('he', { viewport: { width: 360, height: 740 } }); await h.goto(B); await h.waitForTimeout(1500);
+    for (const [q, re] of [['מלכודת דבש', /honeypot/i], ['פונקציית גיבוב', /hash/i]]) { await h.fill('#q', q); await h.waitForTimeout(100); check(`Hebrew search: "${q}" finds the right section`, re.test(await text(h, '#results .res b')), await text(h, '#results .res b')); }
+    await h.goto(B + '#ch-12'); await h.waitForTimeout(700);
+    const stuck = await h.evaluate(() => [...document.querySelectorAll('#main pre,#main .tbl,#main .bitwrap,#main figure,#main .ap-stage')].filter(b => b.scrollWidth > b.clientWidth + 1 && b.tabIndex < 0).length);
+    check('boxes that scroll sideways can be reached by keyboard', stuck === 0, stuck); await c2.close();
+  }
   // 5. every page loads without errors or sideways scrolling on a phone, in both languages
   {
     const [ctx, p] = await open('en');

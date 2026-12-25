@@ -63,6 +63,7 @@ for (const [ch, list] of Object.entries(D)) {
     // the right answer must not give itself away by length (the quiz shuffles positions at runtime)
     const L = q.o.map(o => plain(o[0]).length), wrong = L.filter((_, k) => k !== q.a), avg = wrong.reduce((a, b) => a + b, 0) / wrong.length;
     if (L[q.a] / avg > 2) note(`${tag}: the right answer is ${(L[q.a] / avg).toFixed(1)}x longer than the wrong ones on average (limit 2x)`);
+    for (const k of [0, 1]) { const N = q.o.map(o => plain(Array.isArray(o) ? o[k] : o).length), top = Math.max(...N.filter((_, j) => j !== q.a)); if (N[q.a] > 1.3 * top && N[q.a] - top > 8) note(`${tag}: the right answer stands out as the longest (${k ? 'HE' : 'EN'}: ${N[q.a]} characters, the next one has ${top})`); }
   });
 }
 // options are shuffled when shown: check that quiz.js still does that
@@ -85,7 +86,7 @@ for (const [id, x] of Object.entries(EX)) {
     if (q.t === 'mc') {
       pair(q.e, 'explanation', true); q.o.forEach(o => pair(o, 'option'));
       if (q.o.length !== 4 || !(q.a >= 0 && q.a < 4)) note(`${tag}: needs 4 options and a valid answer`);
-      for (const k of [0, 1]) { const v = q.o.map(o => Array.isArray(o) ? o[k] : o); if (new Set(v).size !== 4) note(`${tag}: two options are the same`); const w = v.filter((_, j) => j !== q.a).reduce((n, s) => n + s.length, 0) / 3; if (v[q.a].length / w > 2) note(`${tag}: the right answer is over 2x longer than the wrong ones`); }
+      for (const k of [0, 1]) { const v = q.o.map(o => Array.isArray(o) ? o[k] : o); if (new Set(v).size !== 4) note(`${tag}: two options are the same`); const w = v.filter((_, j) => j !== q.a).reduce((n, s) => n + s.length, 0) / 3; if (v[q.a].length / w > 2) note(`${tag}: the right answer is over 2x longer than the wrong ones`); const top = Math.max(...v.filter((_, j) => j !== q.a).map(s => s.length)); if (v[q.a].length > 1.3 * top && v[q.a].length - top > 8) note(`${tag}: the right answer stands out as the longest`); }
     } else if (q.t === 'fill') {
       pair(q.e, 'explanation', true);
       q.parts.forEach((p, k) => { pair(p.l, `part ${k + 1}`); for (const l of p.l) if (l.split('___').length !== 2) note(`${tag} part ${k + 1}: needs exactly one ___`); if (p.s ? !p.s[p.a] : !p.a.length) note(`${tag} part ${k + 1}: no valid answer`); (p.s || []).forEach(o => pair(o, 'option')); });
@@ -104,6 +105,15 @@ for (const [id, v] of Object.entries(S)) {
     if (sec && !ids[id].has(sec)) note(`summary ${id} point ${i + 1}: section #${sec} does not exist`);
     const he = v.he.pts[i]; if (he && he[1] !== sec) note(`summary ${id} point ${i + 1}: EN links #${sec}, HE links #${he[1]}`);
   });
+}
+
+// ---------- the course has one Hebrew name everywhere; text colors are readable on their backgrounds (WCAG AA, 4.5:1) ----------
+for (const f of ['index.html', 'README.md', 'exam/exam.js', 'plan/course.js', 'plan/course-he.js', 'plan/map.js', ...CH.map(c => 'ch/he/' + c.file)]) if (/משרתת/.test(read(f))) note(`${f}: the course is called "אבטחת רשתות ומרשתת"`);
+const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+for (const [theme, at] of [['light', ':root{'], ['dark', ':root[data-theme="dark"]{']]) {
+  const css = html.slice(html.indexOf(at)), v = Object.fromEntries([...css.slice(0, css.indexOf('}')).matchAll(/--([\w-]+):(#[0-9a-f]{6})/gi)].map(m => [m[1], m[2]]));
+  for (const c of ['accent', 'atk', 'def', 'warn']) for (const bg of ['surface', c + '-soft']) if (!(ratio(v[c], v[bg]) >= 4.5)) note(`${theme} theme: --${c} on --${bg} has contrast ${ratio(v[c], v[bg]).toFixed(2)}, below 4.5`);
 }
 
 console.log(`${CH.length} chapters × 2 languages, ${nq} quiz questions, ${Object.keys(S).length} summaries, ${exams.size} exams with ${ne} questions checked.`);

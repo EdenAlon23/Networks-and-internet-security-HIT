@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Networks & Security Hub · HIT</title>
-<meta name="description" content="A study companion by Eden Alon for two HIT courses: Computer Networks (רשתות תקשורת) and Network and Server Security (אבטחת רשתות ומשרתת). Packet-level chapters in English and Hebrew, step-by-step animations and practice quizzes.">
+<meta name="description" content="A study companion by Eden Alon for two HIT courses: Computer Networks (רשתות תקשורת) and Network and Server Security (אבטחת רשתות ומרשתת). Packet-level chapters in English and Hebrew, step-by-step animations and practice quizzes.">
 <meta name="author" content="Eden Alon">
 <meta property="og:title" content="Networks & Security Hub · HIT">
 <meta property="og:description" content="Computer networks and network security, explained down to every packet and header. A study companion by Eden Alon.">
@@ -16,8 +16,8 @@
 /* Layout: sticky top bar (brand · search · ask) + chapter rail + reading column; chapters load as fragments; ask panel slides in from the right */
 :root{
   --bg:#f4f7f9; --surface:#ffffff; --ink:#13212c; --muted:#56687a; --line:#d3dce4;
-  --accent:#0f7c8c; --accent-soft:#e0f1f3;
-  --atk:#c2372f; --atk-soft:#fbe9e7; --def:#2e7d4f; --def-soft:#e4f3e9; --warn:#a66a00; --warn-soft:#fdf1dc;
+  --accent:#0b6d7b; --accent-soft:#e0f1f3;
+  --atk:#c2372f; --atk-soft:#fbe9e7; --def:#287147; --def-soft:#e4f3e9; --warn:#8f5a00; --warn-soft:#fdf1dc;
   --code-bg:#ecf1f5; --rail:#eaf0f4;
   --f-display:"Space Grotesk","Segoe UI",Arial,sans-serif; --f-body:"IBM Plex Sans","Segoe UI",Arial,sans-serif; --f-mono:"JetBrains Mono",Consolas,monospace;
   color-scheme:light;
@@ -436,7 +436,7 @@ const COURSES = [
     {t:'Network layer',d:'Addressing, forwarding and routing',ht:'שכבת הרשת',hd:'מיעון, העברה וניתוב',ch:['n08','n09']},
     {t:'Link layer and exam',d:'LANs, and everything on one page',ht:'שכבת הקו ומבחן',hd:'רשתות LAN, והכל בעמוד אחד',ch:['n10','n11']},
     {t:'Hands-on',d:'See every concept on a real machine',ht:'מעשי',hd:'לראות כל מושג על מחשב אמיתי',ch:['n12']}]},
-  {key:'sec',t:'Network and Server Security',ht:'אבטחת רשתות ומשרתת',tag:'Course 2',htag:'קורס 2',
+  {key:'sec',t:'Network and Server Security',ht:'אבטחת רשתות ומרשתת',tag:'Course 2',htag:'קורס 2',
    d:'How each of those protocols is attacked and defended, down to every packet and header field.',
    hd:'איך כל אחד מהפרוטוקולים האלה מותקף ומוגן, עד רמת כל packet וכל שדה header.',
    subj:[
@@ -482,7 +482,7 @@ rail.innerHTML = '<a href="#home" data-ch="home"><span>⌂</span>' + L.intro + '
 rail.setAttribute('aria-label', L.chapters);
 const qInput = $('#q'); qInput.placeholder = L.search; qInput.setAttribute('aria-label', L.searchLabel);
 const langBtn = $('#langBtn'); langBtn.textContent = L.lang; langBtn.setAttribute('aria-label', L.langLabel); langBtn.lang = HE ? 'en' : 'he';
-langBtn.onclick = () => { try { localStorage.setItem('netsec-lang', HE ? 'en' : 'he'); } catch (e) {} location.reload(); };
+langBtn.onclick = () => { const to = HE ? 'en' : 'he'; try { localStorage.setItem('netsec-lang', to); } catch (e) { location.replace(location.pathname + '?lang=' + to + location.hash); return; } location.reload(); }; // storage blocked: the address carries the choice
 const menuBtn = $('#menuBtn');
 const setMenu = open => { rail.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', open); };
 menuBtn.onclick = () => setMenu(!rail.classList.contains('open'));
@@ -546,9 +546,9 @@ function homeEn(){
   main.innerHTML = '<div class="wrap"><section class="intro" aria-label="Introduction"><div>'
    + '<div class="eyebrow">HIT · Holon Institute of Technology</div>'
    + '<h1>Computer Networks and Network Security, packet by packet.</h1>'
-   + '<p class="lead">A study companion for two connected HIT courses: <span class="he" lang="he">רשתות תקשורת</span> (Computer Networks), the prerequisite, and <span class="he" lang="he">אבטחת רשתות ומשרתת</span> (Network and Server Security). Start with the networks course to build the foundation, then see how every protocol is attacked and defended, down to each packet and header field.</p>'
+   + '<p class="lead">A study companion for two connected HIT courses: <span class="he" lang="he">רשתות תקשורת</span> (Computer Networks), the prerequisite, and <span class="he" lang="he">אבטחת רשתות ומרשתת</span> (Network and Server Security). Start with the networks course to build the foundation, then see how every protocol is attacked and defended, down to each packet and header field.</p>'
    + '<div class="stats"><span>2 courses</span><span>' + CH.length + ' chapters</span><span>' + n + ' packet animations</span><span>' + q + ' practice questions</span><span>search across everything</span></div></div>'
-   + '<aside class="author"><div class="eyebrow">Created by</div><div class="who">Eden Alon</div><p class="note" style="margin:.2rem 0 0">Computer Science, 3rd year</p><dl><dt>Courses</dt><dd><span class="he" lang="he">רשתות תקשורת</span> · <span class="he" lang="he">אבטחת רשתות ומשרתת</span></dd><dt>Institute</dt><dd>HIT, Holon Institute of Technology</dd><dt>Purpose</dt><dd>A helping tool for studying both courses</dd><dt>GitHub</dt><dd><a href="https://github.com/EdenAlon23">EdenAlon23</a></dd><dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/eden-izhak-alon">eden-izhak-alon</a></dd><dt>' + (HE ? 'אימייל' : 'Email') + '</dt><dd><a href="mailto:eden.izh.alon@gmail.com" dir="ltr">eden.izh.alon@gmail.com</a></dd></dl></aside></section>'
+   + '<aside class="author"><div class="eyebrow">Created by</div><div class="who">Eden Alon</div><p class="note" style="margin:.2rem 0 0">Computer Science, 3rd year</p><dl><dt>Courses</dt><dd><span class="he" lang="he">רשתות תקשורת</span> · <span class="he" lang="he">אבטחת רשתות ומרשתת</span></dd><dt>Institute</dt><dd>HIT, Holon Institute of Technology</dd><dt>Purpose</dt><dd>A helping tool for studying both courses</dd><dt>GitHub</dt><dd><a href="https://github.com/EdenAlon23">EdenAlon23</a></dd><dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/eden-izhak-alon">eden-izhak-alon</a></dd><dt>' + (HE ? 'אימייל' : 'Email') + '</dt><dd><a href="mailto:eden.izh.alon@gmail.com" dir="ltr">eden.izh.alon@gmail.com</a></dd></dl></aside></section>'
    + '<div class="how"><div><b>Networks first</b><p class="note">Course 1 is the base the security course assumes. Chapter N02 and N11 hold every formula the exams use.</p></div><div><b>Watch, then read</b><p class="note">Each chapter opens with its animations. Pause on any step to read the exact header values.</p></div><div><b>Practice</b><p class="note">Every chapter ends with a quiz with explanations. The practice page mixes questions from a whole course. The security course also has <a href="#exam">an exam for every chapter and a final</a>.</p></div><div><b>Search</b><p class="note">Press / and type any term: a header field, a port, a formula, a tool.</p></div></div>'
    + courseBlocks() + progFoot()
    + '<p class="disclaimer">An independent study aid written by a student, not official course material and not affiliated with or endorsed by HIT or the course staff. The explanations are original summaries of the course topics; notes marked as additions go beyond the slides. Tools are described for learning and for authorized lab use only.</p></div>';
@@ -558,9 +558,9 @@ function homeHe(){
   main.innerHTML = '<div class="wrap"><section class="intro" aria-label="מבוא"><div>'
    + '<div class="eyebrow">HIT · מכון טכנולוגי חולון</div>'
    + '<h1>רשתות תקשורת ואבטחת רשתות, packet אחרי packet.</h1>'
-   + '<p class="lead">כלי עזר ללימוד שני קורסים מחוברים ב-HIT: <b>רשתות תקשורת</b>, קורס הקדם, ו-<b>אבטחת רשתות ומשרתת</b>. מתחילים בקורס הרשתות כדי לבנות את הבסיס, ואז רואים איך כל פרוטוקול מותקף ומוגן, עד רמת כל packet וכל שדה header. מונחים טכניים ושמות שדות נשארים באנגלית.</p>'
+   + '<p class="lead">כלי עזר ללימוד שני קורסים מחוברים ב-HIT: <b>רשתות תקשורת</b>, קורס הקדם, ו-<b>אבטחת רשתות ומרשתת</b>. מתחילים בקורס הרשתות כדי לבנות את הבסיס, ואז רואים איך כל פרוטוקול מותקף ומוגן, עד רמת כל packet וכל שדה header. מונחים טכניים ושמות שדות נשארים באנגלית.</p>'
    + '<div class="stats"><span>2 קורסים</span><span>' + CH.length + ' פרקים</span><span>' + n + ' אנימציות של packets</span><span>' + q + ' שאלות תרגול</span><span>חיפוש בכל התוכן</span></div></div>'
-   + '<aside class="author"><div class="eyebrow">נוצר ע"י</div><div class="who">עדן אלון</div><p class="note" style="margin:.2rem 0 0">מדעי המחשב, שנה ג׳</p><dl><dt>קורסים</dt><dd>רשתות תקשורת · אבטחת רשתות ומשרתת</dd><dt>מוסד</dt><dd>HIT, מכון טכנולוגי חולון</dd><dt>מטרה</dt><dd>כלי עזר ללימוד שני הקורסים</dd><dt>GitHub</dt><dd><a href="https://github.com/EdenAlon23">EdenAlon23</a></dd><dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/eden-izhak-alon">eden-izhak-alon</a></dd><dt>' + (HE ? 'אימייל' : 'Email') + '</dt><dd><a href="mailto:eden.izh.alon@gmail.com" dir="ltr">eden.izh.alon@gmail.com</a></dd></dl></aside></section>'
+   + '<aside class="author"><div class="eyebrow">נוצר ע"י</div><div class="who">עדן אלון</div><p class="note" style="margin:.2rem 0 0">מדעי המחשב, שנה ג׳</p><dl><dt>קורסים</dt><dd>רשתות תקשורת · אבטחת רשתות ומרשתת</dd><dt>מוסד</dt><dd>HIT, מכון טכנולוגי חולון</dd><dt>מטרה</dt><dd>כלי עזר ללימוד שני הקורסים</dd><dt>GitHub</dt><dd><a href="https://github.com/EdenAlon23">EdenAlon23</a></dd><dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/eden-izhak-alon">eden-izhak-alon</a></dd><dt>' + (HE ? 'אימייל' : 'Email') + '</dt><dd><a href="mailto:eden.izh.alon@gmail.com" dir="ltr">eden.izh.alon@gmail.com</a></dd></dl></aside></section>'
    + '<div class="how"><div><b>קודם רשתות</b><p class="note">קורס 1 הוא הבסיס שקורס האבטחה מניח. בפרקים N02 ו-N11 נמצאות כל הנוסחאות שהמבחנים משתמשים בהן.</p></div><div><b>לצפות, ואז לקרוא</b><p class="note">כל פרק נפתח באנימציות שלו. עצרו בכל צעד כדי לקרוא את ערכי ה-header המדויקים.</p></div><div><b>לתרגל</b><p class="note">כל פרק נגמר בבוחן עם הסברים. דף התרגול מערבב שאלות מקורס שלם. לקורס האבטחה יש גם <a href="#exam">מבחן לכל פרק ומבחן מסכם</a>.</p></div><div><b>לחפש</b><p class="note">לחצו / והקלידו כל מונח: שדה header, פורט, נוסחה, כלי. החיפוש עובד גם בעברית.</p></div></div>'
    + courseBlocks() + progFoot()
    + '<p class="disclaimer">כלי עזר עצמאי שנכתב ע"י סטודנט. זה לא חומר רשמי של הקורס, ואין לו קשר ל-HIT או לצוות הקורס ולא קיבל את אישורם. ההסברים הם סיכומים מקוריים של נושאי הקורס; הערות שמסומנות כתוספות חורגות מהשקפים. הכלים מתוארים ללמידה ולשימוש במעבדה מורשית בלבד.</p></div>';
@@ -576,11 +576,13 @@ function wireReset(){
     clearTimeout(t); Progress.clear(); const y = window.scrollY; HE ? homeHe() : homeEn(); wireReset(); window.scrollTo(0, y);
   };
 }
+// a box that scrolls sideways must be reachable by keyboard; a box that fits stays out of the Tab order
+function scrollKeys(w){ w.querySelectorAll('pre,.tbl,.bitwrap,figure,.ap-stage').forEach(b => { if (b.scrollWidth > b.clientWidth + 1 || (b.tagName === 'PRE' && b.scrollHeight > b.clientHeight + 1)) b.tabIndex = 0; }); }
 function vidStrip(list, startId){
   const box = document.createElement('div'); box.className = 'vids';
   box.innerHTML = '<div class="vids-h"><h2>' + L.animH + '</h2><p>' + L.animP + '</p></div><div class="vtabs"></div><div class="vplayer"></div>';
   const tabs = $('.vtabs', box), host = $('.vplayer', box);
-  const pick = (id) => { stopPlayer(); tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === id)); player = Anim.mount(host, id); };
+  const pick = (id) => { stopPlayer(); tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === id)); player = Anim.mount(host, id); scrollKeys(host); };
   list.forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = s.id; b.textContent = aT(s); b.onclick = () => pick(s.id); tabs.appendChild(b); });
   if (list.length < 2) tabs.hidden = true;
   const nav = navId;
@@ -604,6 +606,7 @@ async function chapter(id, sec){
   doneHooks(w, id);
   Exam.hook(w, id);
   w.querySelectorAll('script').forEach(old => { const s = document.createElement('script'); s.textContent = old.textContent; old.replaceWith(s); });
+  scrollKeys(w);
   if (sec) { const t = w.querySelector('#' + CSS.escape(sec)); if (t) { t.scrollIntoView(); return; } }
   window.scrollTo(0, 0);
 }
@@ -664,7 +667,7 @@ function sumBody(id, toc, full){
 }
 async function summary(id){
   stopPlayer(); setOn('sum');
-  const c = getCh(id); if (!c || !sumOf(id)) { location.hash = '#sum'; return; }
+  const c = getCh(id); if (!c) return notFound(); if (!sumOf(id)) { location.hash = '#sum'; return; }
   const nav = navId;
   let toc = {}; try { toc = tocOf(await load(id)); } catch (e) {}
   if (nav !== navId) return;
@@ -717,7 +720,8 @@ function route(){
   if (h === 'plan' || h === 'plan-edit') return Plan.page(h.slice(5));
   if (h === 'map' || /^map-\d\d$/.test(h)) return Plan.course(h.slice(4));
   if (h === 'account') return Plan.account();
-  if (h === 'quiz' || h.startsWith('quiz-')) return quizPage(h.slice(5));
+  if (h === 'quiz') return quizPage();
+  if (h.startsWith('quiz-')) { const k = h.slice(5); return getCh(k) || COURSES.some(c => c.key === k) ? quizPage(k) : notFound(); }
   if (h === 'exam') return exam();
   if (h.startsWith('exam-')) { const k = h.slice(5); return k === 'final' || Exam.has(k) ? exam(k) : notFound(); }
   if (h.startsWith('v-')) return Anim.scenarios.some(s => s.id === h.slice(2)) ? videos(h.slice(2)) : notFound();
@@ -728,13 +732,13 @@ function route(){
   notFound();
 }
 Exam.init({ main, getCh, cT });
-Plan.init({ COURSES, Progress, load, getCh, cT, lab, esc, main, setOn, stopPlayer });
+Plan.init({ COURSES, Progress, load, getCh, cT, lab, esc, main, setOn, stopPlayer, notFound });
 window.addEventListener('hashchange', route);
 // in-chapter anchors (#why) → scroll inside current chapter, keep the route
 main.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'); if (!a) return;
   const h = a.getAttribute('href').slice(1);
-  if (/^(ch-|v-|quiz|sum|exam|home$|videos$)/.test(h)) return;
+  // a section of the open chapter wins over a page with the same name (chapter 09 has a section called "quiz")
   const t = main.querySelector('#' + CSS.escape(h)); if (t) { e.preventDefault(); t.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
 });
 route();
@@ -756,6 +760,7 @@ async function buildIndex(){
   Anim.scenarios.map(Anim.loc).forEach(s => { const text = s.steps.map(x => x.say.replace(/<[^>]+>/g, '')).join(' ') + ' ' + s.steps.map(x => (x.h || []).map(h => h.t + ' ' + h.f.map(f => f.join(' ')).join(' ')).join(' ')).join(' ');
     IDX.push({ kind: 'vid', ch: s.ch, id: s.id, title: s.title, text, lt: s.title.toLowerCase(), lx: text.toLowerCase() }); });
   idxReady = true;
+  if (!res.hidden) showRes(); // the reader typed before the index was ready
 }
 const idxP = buildIndex();
 // A search term is a list of spellings to try. Hebrew glues prefix letters to words (ב, ה, ל, מ, ו, ש, כ),
@@ -763,7 +768,7 @@ const idxP = buildIndex();
 // so "אש" does not match inside "ראשון" and "ip" does not match inside "ship".
 const WCH = 'a-z0-9\u0590-\u05FF', reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // The Hebrew pages keep these terms in English, so a Hebrew query for them searches the English word.
-const HE_ALIAS = [[/זיהוי חדיר(?:ה|ות)/g, 'intrusion detection'], [/חומ(?:ת|ות) (?:ה)?אש/g, 'firewall'], [/מניעת שירות/g, 'dos'], [/(?:^|\s)(?:ה)?מתג(?:ים)?(?=\s|$)/g, ' switch'], [/(?:^|\s)(?:ה)?פרוקסי(?=\s|$)/g, ' proxy'], [/(?:^|\s)(?:ה)?עוגי(?:י)?(?:ה|ות)(?=\s|$)/g, ' cookie'], [/(?:^|\s)(?:ה)?שקע(?:ים)?(?=\s|$)/g, ' socket']];
+const HE_ALIAS = [[/זיהוי חדיר(?:ה|ות)/g, 'intrusion detection'], [/חומ(?:ת|ות) (?:ה)?אש/g, 'firewall'], [/מניעת שירות/g, 'dos'], [/(?:ה)?מלכוד(?:ת|ות) (?:ה)?דבש/g, 'honeypot'], [/(?:(?:ה)?פונקצי(?:ת|ית|ות) )?(?:ה)?גיבוב/g, 'hash'], [/(?:^|\s)(?:ה)?מתג(?:ים)?(?=\s|$)/g, ' switch'], [/(?:^|\s)(?:ה)?פרוקסי(?=\s|$)/g, ' proxy'], [/(?:^|\s)(?:ה)?עוגי(?:י)?(?:ה|ות)(?=\s|$)/g, ' cookie'], [/(?:^|\s)(?:ה)?שקע(?:ים)?(?=\s|$)/g, ' socket']];
 function terms(q){
   HE_ALIAS.forEach(([re, en]) => { q = q.replace(re, en); });
   return q.toLowerCase().split(/[^a-z0-9֐-׿.\/-]+/).filter(t => t.length > 1).map(t => {

@@ -7,3 +7,4 @@ Each report lists what was tested, with counts, the findings by severity, and wh
 | Date | Findings | Fixed in |
 |---|---|---|
 | 2026-12-19 | 3 main, 4 minor | [PR 1](https://github.com/EdenAlon23/Networks-and-internet-security-HIT/pull/1) |
+| 2026-12-25 | 1 high, 3 medium, 4 lower | [PR 8](https://github.com/EdenAlon23/Networks-and-internet-security-HIT/pull/8) |

@@ -145,7 +145,7 @@
     if (!X.cat() || !window.COURSE_MAP) { X.mount('<p class="loading">' + X.esc(T.load) + '</p>'); await X.catalog(); const m = location.hash.match(/^#map(?:-(\d\d))?$/); if (!m) return; id = m[1]; }
     if (!window.COURSE_MAP) return void X.mount('<p class="loading">' + X.esc(T.fail) + '</p>');
     if (!M) { M = COURSE_MAP; by = Object.fromEntries(M.stations.map(s => [s.id, s])); }
-    const s = by[id];
+    const s = by[id]; if (id && !s) return void X.S.notFound();
     if (!root || !root.isConnected) build();
     show(s || nextStation(overlay()) || M.stations[0]); draw();
     if (s) { const el = $('.cm-st'); el.scrollIntoView(); el.focus({ preventScroll: true }); } else window.scrollTo(0, 0);
