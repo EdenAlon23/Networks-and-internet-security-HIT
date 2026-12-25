@@ -3,7 +3,7 @@
 A study companion for two HIT courses, created by **Eden Alon**:
 
 1. **רשתות תקשורת** (Computer Networks), the prerequisite course
-2. **אבטחת רשתות ומרשתת** (Network and Server Security)
+2. **אבטחת רשתות ומרשתת** (Network and Internet Security)
 
 It explains each topic down to the packet level: where each packet goes, which headers it carries and why, the exact steps of every protocol, attack and defense, and every calculation the networks exam asks for. The whole site is available in English and in Hebrew.
 
@@ -22,7 +22,7 @@ It explains each topic down to the packet level: where each packet goes, which h
 | Link layer and exam | N10 Link layer and LANs · N11 Exam toolkit (formula sheet, solved patterns) |
 | Hands-on | N12 Network tools lab (Wireshark, tcpdump, ping, traceroute, dig, curl, netcat, ss, iperf3) |
 
-### Course 2 · Network and Server Security
+### Course 2 · Network and Internet Security
 
 | Subject | Chapters |
 |---|---|
@@ -37,7 +37,7 @@ Every security chapter opens with a "Before you start" box linking to the networ
 ### Course aids
 
 - **T01 Teaching and exam guide:** how the two courses connect, what to show in each lesson, the misconception to address in each chapter, and a two-week exam plan.
-- **T02 Exam tips, Network and Server Security:** hints from the lectures, how to answer, and points to stress from the slides, each marked by source.
+- **T02 Exam tips, Network and Internet Security:** hints from the lectures, how to answer, and points to stress from the slides, each marked by source.
 
 ### Features
 
