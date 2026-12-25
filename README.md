@@ -3,7 +3,7 @@
 A study companion for two HIT courses, created by **Eden Alon**:
 
 1. **רשתות תקשורת** (Computer Networks), the prerequisite course
-2. **אבטחת רשתות ומשרתת** (Network and Server Security)
+2. **אבטחת רשתות ומרשתת** (Network and Server Security)
 
 It explains each topic down to the packet level: where each packet goes, which headers it carries and why, the exact steps of every protocol, attack and defense, and every calculation the networks exam asks for. The whole site is available in English and in Hebrew.
 
