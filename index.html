@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Networks & Security Hub · HIT</title>
-<meta name="description" content="A study companion by Eden Alon for two HIT courses: Computer Networks (רשתות תקשורת) and Network and Server Security (אבטחת רשתות ומרשתת). Packet-level chapters in English and Hebrew, step-by-step animations and practice quizzes.">
+<meta name="description" content="A study companion by Eden Alon for two HIT courses: Computer Networks (רשתות תקשורת) and Network and Internet Security (אבטחת רשתות ומרשתת). Packet-level chapters in English and Hebrew, step-by-step animations and practice quizzes.">
 <meta name="author" content="Eden Alon">
 <meta property="og:title" content="Networks & Security Hub · HIT">
 <meta property="og:description" content="Computer networks and network security, explained down to every packet and header. A study companion by Eden Alon.">
@@ -436,7 +436,7 @@ const COURSES = [
     {t:'Network layer',d:'Addressing, forwarding and routing',ht:'שכבת הרשת',hd:'מיעון, העברה וניתוב',ch:['n08','n09']},
     {t:'Link layer and exam',d:'LANs, and everything on one page',ht:'שכבת הקו ומבחן',hd:'רשתות LAN, והכל בעמוד אחד',ch:['n10','n11']},
     {t:'Hands-on',d:'See every concept on a real machine',ht:'מעשי',hd:'לראות כל מושג על מחשב אמיתי',ch:['n12']}]},
-  {key:'sec',t:'Network and Server Security',ht:'אבטחת רשתות ומרשתת',tag:'Course 2',htag:'קורס 2',
+  {key:'sec',t:'Network and Internet Security',ht:'אבטחת רשתות ומרשתת',tag:'Course 2',htag:'קורס 2',
    d:'How each of those protocols is attacked and defended, down to every packet and header field.',
    hd:'איך כל אחד מהפרוטוקולים האלה מותקף ומוגן, עד רמת כל packet וכל שדה header.',
    subj:[
@@ -546,7 +546,7 @@ function homeEn(){
   main.innerHTML = '<div class="wrap"><section class="intro" aria-label="Introduction"><div>'
    + '<div class="eyebrow">HIT · Holon Institute of Technology</div>'
    + '<h1>Computer Networks and Network Security, packet by packet.</h1>'
-   + '<p class="lead">A study companion for two connected HIT courses: <span class="he" lang="he">רשתות תקשורת</span> (Computer Networks), the prerequisite, and <span class="he" lang="he">אבטחת רשתות ומרשתת</span> (Network and Server Security). Start with the networks course to build the foundation, then see how every protocol is attacked and defended, down to each packet and header field.</p>'
+   + '<p class="lead">A study companion for two connected HIT courses: <span class="he" lang="he">רשתות תקשורת</span> (Computer Networks), the prerequisite, and <span class="he" lang="he">אבטחת רשתות ומרשתת</span> (Network and Internet Security). Start with the networks course to build the foundation, then see how every protocol is attacked and defended, down to each packet and header field.</p>'
    + '<div class="stats"><span>2 courses</span><span>' + CH.length + ' chapters</span><span>' + n + ' packet animations</span><span>' + q + ' practice questions</span><span>search across everything</span></div></div>'
    + '<aside class="author"><div class="eyebrow">Created by</div><div class="who">Eden Alon</div><p class="note" style="margin:.2rem 0 0">Computer Science, 3rd year</p><dl><dt>Courses</dt><dd><span class="he" lang="he">רשתות תקשורת</span> · <span class="he" lang="he">אבטחת רשתות ומרשתת</span></dd><dt>Institute</dt><dd>HIT, Holon Institute of Technology</dd><dt>Purpose</dt><dd>A helping tool for studying both courses</dd><dt>GitHub</dt><dd><a href="https://github.com/EdenAlon23">EdenAlon23</a></dd><dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/eden-izhak-alon">eden-izhak-alon</a></dd><dt>' + (HE ? 'אימייל' : 'Email') + '</dt><dd><a href="mailto:eden.izh.alon@gmail.com" dir="ltr">eden.izh.alon@gmail.com</a></dd></dl></aside></section>'
    + '<div class="how"><div><b>Networks first</b><p class="note">Course 1 is the base the security course assumes. Chapter N02 and N11 hold every formula the exams use.</p></div><div><b>Watch, then read</b><p class="note">Each chapter opens with its animations. Pause on any step to read the exact header values.</p></div><div><b>Practice</b><p class="note">Every chapter ends with a quiz with explanations. The practice page mixes questions from a whole course. The security course also has <a href="#exam">an exam for every chapter and a final</a>.</p></div><div><b>Search</b><p class="note">Press / and type any term: a header field, a port, a formula, a tool.</p></div></div>'
@@ -880,7 +880,7 @@ function contextFor(q){
   const vids = search(q, 6).filter(h => h.kind === 'vid').slice(0, 2);
   return { hits, vids };
 }
-const RULES = 'You are a tutor for two connected university courses at HIT, Israel: "Computer Networks" (the prerequisite: layers, delays, HTTP, DNS, TCP, IP, routing, link layer) and "Network and Server Security". The lecturer requires packet-level understanding: where each packet goes, which headers and fields it carries and why, and the exact steps of each protocol, attack and defense.\n'
+const RULES = 'You are a tutor for two connected university courses at HIT, Israel: "Computer Networks" (the prerequisite: layers, delays, HTTP, DNS, TCP, IP, routing, link layer) and "Network and Internet Security". The lecturer requires packet-level understanding: where each packet goes, which headers and fields it carries and why, and the exact steps of each protocol, attack and defense.\n'
  + 'Answer in clear English (if the student writes Hebrew, answer in Hebrew and keep technical terms in English). Use the COURSE NOTES provided with each question as the primary source; if you add knowledge beyond them, say so briefly. Prefer numbered steps and concrete header field values. For attack topics, explain mechanics and defenses at the level of a university course and a lab environment. Keep answers focused (usually under 350 words). Use simple Markdown: **bold**, `code`, lists, and ``` blocks for headers or commands.';
 async function ask_(q){
   if (busy || !q.trim()) return;
