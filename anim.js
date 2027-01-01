@@ -553,7 +553,7 @@
     this.clear(); this.i = i;
     const sc = this.sc, step = sc.steps[i], st = this.stateAt(i);
     Object.keys(st).forEach(id => this.setSub(id, st[id]));
-    this.sayEl.innerHTML = '<span class="ap-n">' + T('step') + ' ' + (i + 1) + ' / ' + sc.steps.length + '</span> ' + step.say;
+    this.sayEl.innerHTML = '<span class="ap-n">' + T('step') + ' ' + (i + 1) + ' / ' + sc.steps.length + '</span> ' + (isHe() ? window.ltr(step.say) : step.say);
     this.renderHdr(step);
     this.ctr.querySelectorAll('.ap-dot').forEach((d, k) => { d.classList.toggle('on', k === i); d.classList.toggle('done', k < i); });
     const finish = () => {

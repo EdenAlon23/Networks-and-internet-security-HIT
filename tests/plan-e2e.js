@@ -159,6 +159,12 @@ const NOW = new Date('2027-01-03T09:00:00');
     await mailForm(e, 'solo@example.com', 'long enough 4', true); await e.waitForSelector('[data-do=verified]'); await e.fill('[data-f=del] [name=pass]', 'long enough 4'); await e.click('[data-f=del] button'); await says(e, /was deleted/); ok('an unconfirmed account can be deleted with its password', true);
     for (const w of [320, 390]) for (const lang of ['en', 'he']) { const p = await open(lang, { viewport: { width: w, height: 760 }, hasTouch: true, isMobile: true }); await account(p); ok(`${lang}: the account page fits ${w}px`, await wide(p) <= 1, await wide(p)); await shot(p, `account-${lang}-${w}`, true); }
   }
+  if (EMU) { // the confirmation e-mail goes out after the next form is open: a password typed meanwhile must stay
+    const p = await open('en'); await p.route('**/accounts:sendOobCode**', async r => { await new Promise(x => setTimeout(x, 1500)); r.continue(); });
+    await p.goto(B + '#account'); await p.waitForSelector('.ac form'); await p.click('[data-do=mode]'); await p.fill('.ac [name=email]', 'slow@example.com'); await p.fill('.ac [name=pass]', 'long enough 5'); await p.click('[data-f=mail] button');
+    await p.waitForSelector('[data-do=verified]'); await p.fill('[data-f=del] [name=pass]', 'long enough 5'); await p.waitForTimeout(2500); const v = await p.inputValue('[data-f=del] [name=pass]');
+    ok('a password typed while the e-mail is being sent is not wiped', v === 'long enough 5', v);
+  }
   ok('no JavaScript errors', !errors.length, errors.slice(0, 3));
   await browser.close(); server.close(); console.log(`\n${n - fails.length} passed, ${fails.length} failed`); process.exit(fails.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

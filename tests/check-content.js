@@ -107,6 +107,26 @@ for (const [id, v] of Object.entries(S)) {
   });
 }
 
+// ---------- Hebrew pages: formulas and units read left to right (bidi.js), and hand-written marks do not swallow the punctuation around them ----------
+if (!fs.existsSync(path.join(ROOT, 'bidi.js'))) note('bidi.js is missing: formulas on the Hebrew pages are shown out of order');
+else {
+  const ltr = require('../bidi.js'), show = t => ltr(t).replace(/<bdi dir="ltr">/g, '[[').replace(/<\/bdi>/g, ']]');
+  for (const [from, to] of [
+    ['7·L/R', '[[7·L/R]]'], ['ההתפשטות (10 ms) קטנה', 'ההתפשטות [[(10 ms)]] קטנה'], ['שידור 80 ms, התפשטות 10 ms', 'שידור [[80 ms]], התפשטות [[10 ms]]'], ['חלון -N ועוד', 'חלון [[-N]] ועוד'],
+    ['מחשבים: 0.875 × 100 + 0.125 × 140 = 105 ms.', 'מחשבים: [[0.875 × 100 + 0.125 × 140 = 105 ms]].'], ['כך ש-e·d mod z = 1. הצפנה', 'כך ש-[[e·d mod z = 1]]. הצפנה'],
+    ['מפתחות: n = p·q, z = (p−1)(q−1), ואז', 'מפתחות: [[n = p·q]], [[z = (p−1)(q−1)]], ואז'], ['גששים עם TTL = 1, 2, 3 …; הנתב', 'גששים עם [[TTL = 1, 2, 3 …]]; הנתב'],
+    ['d<sub>prop</sub> = 2·10<sup>6</sup> / 2 = 10 ms', '[[d<sub>prop</sub> = 2·10<sup>6</sup> / 2 = 10 ms]]'], ['הכלי <code>-sS</code> סורק', 'הכלי <code dir="ltr">-sS</code> סורק'],
+    ['פרק 3, שכבות 1–2 ועוד 5 packets', 'פרק 3, שכבות 1–2 ועוד 5 packets'], ['<pre>a = 1 ms</pre>', '<pre>a = 1 ms</pre>'], ['<a title="a = b">קישור</a>', '<a title="a = b">קישור</a>'], ['(<IP מקור, TTL>)'.replace('<', '&lt;').replace('>', '&gt;'), '(&lt;IP מקור, TTL&gt;)'],
+  ]) if (show(from) !== to) note(`bidi.js: "${from}" became "${show(from)}", expected "${to}"`);
+}
+const marks = s => [...s.matchAll(/<bdi dir="ltr"[^>]*>((?:(?!<\/bdi>).)*)<\/bdi>/g)].filter(m => /^[\s=-]|[\s,.;:=+×·(]$/.test(m[1])).map(m => m[1]);
+for (const [id, v] of Object.entries(S)) for (const t of [v.he.big, ...v.he.keys, ...v.he.pts.map(p => p[0])]) for (const m of marks(t)) note(`summary ${id}: the left-to-right mark includes punctuation of the Hebrew sentence: "${m}"`);
+for (const c of CH) for (const m of marks(pages['he/' + c.id] || '')) note(`he/${c.file}: the left-to-right mark includes punctuation of the Hebrew sentence: "${m}"`);
+
+// ---------- quiz wording: one form of address, so a different tone does not give an answer away; longest-prefix question has two matching entries ----------
+for (const [ch, list] of Object.entries(D)) list.forEach((q, i) => { const t = [q.q, q.e, ...q.o].map(x => Array.isArray(x) ? x[1] : x).join(' '), m = t.match(/(?:^|[^א-ת])(אתה|לך|ש?לך|משלך|קיבלת)(?![א-ת])/); if (m) note(`quiz ${ch} #${i + 1}: Hebrew text addresses one reader ("${m[1]}"), the quizzes use the plural`); });
+for (const [ch, list] of Object.entries(D)) list.forEach((q, i) => { const m = plain(q.q[0]).match(/table has ([01 ]+)\*+ and ([01 ]+)\*.*Destination ([01 ]+) goes/); if (m) { const [a, b, d] = m.slice(1).map(x => x.replace(/ /g, '')); if (!d.startsWith(a) || !d.startsWith(b)) note(`quiz ${ch} #${i + 1}: asks about the longest prefix, but only one entry matches the destination`); } });
+
 // ---------- the course has one name in each language everywhere; text colors are readable on their backgrounds (WCAG AA, 4.5:1) ----------
 for (const f of ['index.html', 'README.md', 'exam/exam.js', 'plan/course.js', 'plan/course-he.js', 'plan/map.js', ...CH.map(c => 'ch/he/' + c.file)]) if (/משרתת/.test(read(f))) note(`${f}: the course is called "אבטחת רשתות ומרשתת"`);
 for (const f of ['index.html', 'README.md', 'exam/exam.js', 'plan/course.js', 'plan/course-en.js', 'plan/map.js', ...CH.map(c => 'ch/' + c.file)]) if (/Server Security/i.test(read(f))) note(`${f}: the course is called "Network and Internet Security"`);

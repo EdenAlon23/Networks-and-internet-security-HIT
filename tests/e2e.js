@@ -175,6 +175,79 @@ const check = (name, ok, detail) => { if (ok) { passed++; console.log('  ok   ' 
     const stuck = await h.evaluate(() => [...document.querySelectorAll('#main pre,#main .tbl,#main .bitwrap,#main figure,#main .ap-stage')].filter(b => b.scrollWidth > b.clientWidth + 1 && b.tabIndex < 0).length);
     check('boxes that scroll sideways can be reached by keyboard', stuck === 0, stuck); await c2.close();
   }
+  // ---- audit of 2027-01-01 ----
+  // 6. formulas on the Hebrew pages are drawn left to right: the first character is left of the last one
+  {
+    const [ctx, p] = await open('he');
+    const scrambled = (sel, list) => p.evaluate(([sel, list]) => {
+      const out = [];
+      for (const f of list) {
+        let found = false;
+        for (const el of document.querySelectorAll(sel)) {
+          const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), ns = []; let all = ''; while (w.nextNode()) { ns.push([w.currentNode, all.length]); all += w.currentNode.data; }
+          const at = all.indexOf(f); if (at < 0) continue; found = true;
+          const box = k => { const [n, s] = ns.filter(x => x[1] <= k).pop(), r = document.createRange(); r.setStart(n, k - s); r.setEnd(n, k - s + 1); return r.getBoundingClientRect(); };
+          const a = box(at), b = box(at + f.length - 1); if (Math.abs(a.top - b.top) < 14 && a.left > b.left) out.push(f); break;
+        }
+        if (!found) out.push('missing: ' + f);
+      }
+      return out;
+    }, [sel, list]);
+    await p.goto(B + '#ch-n02'); await p.waitForSelector('.quiz .opt'); let bad = await scrambled('.opt span', ['2 Mbps', '8 ms', '10 ms']);
+    check('Hebrew quiz: values and units are in order', bad.length === 0, bad);
+    bad = await scrambled('#main li, #main p, #main td', ['R = 2 Mbps', '/ 2.5·108 = 0.08 s']); await p.goto(B + '#ch-03'); await p.waitForSelector('#main table'); bad.push(...await scrambled('#main code', ['-sS', '-sU'])); check('Hebrew chapter: formulas are in order', bad.length === 0, bad);
+    await p.goto(B + '#sum-07'); await p.waitForSelector('.sum-pts'); bad = await scrambled('.sum-pts li, .sum-keys li', ['n = p·q', 'z = (p−1)(q−1)', '·d mod z = 1']);
+    const comma = await p.evaluate(() => [...document.querySelectorAll('.sum-pts bdi')].filter(b => /[,=]$/.test(b.textContent.trim())).length);
+    check('Hebrew summary: formulas are in order and commas stay outside them', bad.length === 0 && comma === 0, [bad, comma]); await ctx.close();
+  }
+  // 7. a contents link can be opened in a new tab, and its address works
+  {
+    const [ctx, p] = await open(); await p.goto(B + '#ch-07'); await p.waitForSelector('.toc a, nav a[href*="rsa"]');
+    const link = p.locator('#main nav a[href$="rsaatk"]').first(), href = await link.getAttribute('href');
+    const [tab] = await Promise.all([ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null), link.click({ modifiers: ['ControlOrMeta'] })]);
+    check('contents links: Ctrl+click opens a new tab', !!tab);
+    const q = await ctx.newPage(); await q.goto(B + href); await q.waitForTimeout(900);
+    check('contents links: a copied address opens the chapter at that section', await q.evaluate(() => { const t = document.querySelector('#rsaatk'); return !!t && Math.abs(t.getBoundingClientRect().top) < 200; }), href); await ctx.close();
+  }
+  // 8. printing in dark mode uses dark ink
+  {
+    const [ctx, p] = await open('en', { colorScheme: 'dark' }); const light = [];
+    for (const [r, sel] of [['sum-07', '.sum-pts li'], ['exam-07', '#main h1']]) {
+      await p.emulateMedia({ media: 'screen' }); await p.goto(B + '#' + r); await p.waitForSelector(sel); await p.emulateMedia({ media: 'print' });
+      const c = await p.evaluate(s => getComputedStyle(document.querySelector(s)).color, sel); if (c.match(/\d+/g).slice(0, 3).some(v => +v > 110)) light.push([r, c]);
+    }
+    check('dark mode: printed text is dark', light.length === 0, light); await ctx.close();
+  }
+  // 9. Back returns to the place in the chapter; a new address opens at the top
+  {
+    const [ctx, p] = await open(); await p.goto(B + '#ch-07'); await p.waitForTimeout(900);
+    const at = () => p.evaluate(() => { const s = [...document.querySelectorAll('#main section[id]')].filter(x => x.getBoundingClientRect().top <= 1).pop(); return s ? [s.id, Math.round(s.getBoundingClientRect().top)] : ['top', Math.round(scrollY)]; });
+    for (let i = 0; i < 14; i++) { await p.mouse.wheel(0, 300); await p.waitForTimeout(40); } await p.waitForTimeout(400);
+    const a = await at(); await p.evaluate(() => { location.hash = '#ch-06'; }); await p.waitForTimeout(900); const top = await at();
+    await p.goBack(); await p.waitForTimeout(1100); const b = await at();
+    check('Back returns to the same place in the chapter', a[0] !== 'top' && a[0] === b[0] && Math.abs(a[1] - b[1]) < 60, [a, b]); check('a new chapter opens at the top', top[0] === 'top' && top[1] === 0, top); await ctx.close();
+  }
+  // 10. the tab title names the page, in the page's language
+  {
+    for (const lang of ['en', 'he']) {
+      const [ctx, p] = await open(lang), seen = {}; for (const r of ['home', 'ch-07', 'sum-07', 'exam-07', 'quiz', 'map', 'account']) { await p.goto(B + '#' + r); await p.waitForTimeout(500); seen[r] = await p.title(); }
+      const v = Object.values(seen); check(`${lang}: every page has its own tab title`, new Set(v).size === v.length && v.every(t => /[\u0590-\u05FF]/.test(t) === (lang === 'he')), seen); await ctx.close();
+    }
+  }
+  // 11. search: other spellings of words that the pages do have
+  {
+    for (const [lang, list] of [['en', [['bcp38', /BCP 38/i], ['syn-ack', /SYN.ACK/i], ['tls1.3', /TLS 1\.3/i]]],
+      ['he', [['אנומליה', /אנומלי/], ['דיוג', /phishing/i], ['יירוט', /interception/i], ['השהייה', /השהי/], ['אזעקת שווא', /התראות|שווא(?![א-ת])/], ['מסגרת', /frame/i], ['הרעלה', /poison/i], ['מתקפה', /תקיפ/], ['התקפת מניעת שירות', /DoS|Denial/i]]]]) {
+      const [ctx, p] = await open(lang); await p.goto(B); await p.waitForTimeout(1500); const miss = [];
+      for (const [q, re] of list) { await p.fill('#q', q); await p.waitForTimeout(80); const t = await p.$$eval('#results .res', r => r.slice(0, 2).map(x => x.querySelector('b').textContent + ' ' + [...x.querySelectorAll('mark')].map(m => m.textContent).join(' '))); if (t.length < 2 || !t.every(x => re.test(x))) miss.push([q, t]); }
+      check(`${lang} search: other spellings find the right sections (${list.length} queries)`, miss.length === 0, miss); await ctx.close();
+    }
+  }
+  // 12. a chapter marked as read in one tab shows on the home page open in another
+  {
+    const [ctx, a] = await open(); const b = await ctx.newPage(); await a.goto(B + '#home'); await a.waitForSelector('.prog'); await b.goto(B + '#ch-07'); await b.click('.done-btn'); await a.waitForTimeout(400);
+    check('home page in another tab updates its progress bar', await a.locator('.prog[aria-valuenow="1"]').count() === 1); await ctx.close();
+  }
   // 5. every page loads without errors or sideways scrolling on a phone, in both languages
   {
     const [ctx, p] = await open('en');

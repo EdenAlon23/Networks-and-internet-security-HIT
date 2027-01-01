@@ -74,7 +74,11 @@
 
   async function run(b, job) {
     if (b) b.disabled = true; say(''); if (!b || b.dataset.do !== 'leave') sure = false;
-    try { await job(); } catch (e) { oops(e); } finally { if (b && b.isConnected) b.disabled = false; draw(true); if (note && root.isConnected) root.querySelector('.pl-msg').focus(); }
+    try { await job(); } catch (e) { oops(e); } finally {
+      if (b && b.isConnected) b.disabled = false;
+      // the page moved on while the job ran (registering sends its e-mail after the next form is already open): don't wipe what the student types there
+      const f = document.activeElement; if (!note && b && !b.isConnected && root.contains(f) && f.matches('input') && f.value) return;
+      draw(true); if (note && root.isConnected) root.querySelector('.pl-msg').focus(); }
   }
   const DO = {
     popup: v => C.popup(v), retry: () => C.retry(), setpass: () => C.forgot(C.email()).then(() => say(T.passSent)), link: v => C.connect(v), unlink: v => C.disconnect(v), keep: () => C.adopt(true), drop: () => C.adopt(false),

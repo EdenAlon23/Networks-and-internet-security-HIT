@@ -71,6 +71,7 @@ python3 -m http.server 8000
 index.html     shell: navigation, home page, search, quiz page, chapter router
 anim.js        animation player and the security-course scenarios
 anim-net.js    networks-course scenarios (English + Hebrew narration)
+bidi.js        keeps formulas and units left to right on the Hebrew pages
 anim-he.js     Hebrew titles and narration for the security animations
 quiz.js        question bank (English + Hebrew) and quiz engine
 exam/          practice exams: exam.js (pages, grading, diagrams), data-*.js (questions, loaded on demand)
