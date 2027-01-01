@@ -22,16 +22,17 @@
   --f-display:"Space Grotesk","Segoe UI",Arial,sans-serif; --f-body:"IBM Plex Sans","Segoe UI",Arial,sans-serif; --f-mono:"JetBrains Mono",Consolas,monospace;
   color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+/* the dark colors are for screens only: paper is white, so a page printed in dark mode uses the light colors */
+@media screen and (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0e151b; --surface:#152029; --ink:#e2e9ef; --muted:#95a7b6; --line:#293845;
   --accent:#4fc3d2; --accent-soft:#16333a;
   --atk:#ff7a6e; --atk-soft:#3a1d1b; --def:#6fd39a; --def-soft:#15301f; --warn:#f2b54a; --warn-soft:#3a2c12;
   --code-bg:#1b2934; --rail:#111c24; color-scheme:dark}}
-:root[data-theme="dark"]{
+@media screen{:root[data-theme="dark"]{
   --bg:#0e151b; --surface:#152029; --ink:#e2e9ef; --muted:#95a7b6; --line:#293845;
   --accent:#4fc3d2; --accent-soft:#16333a;
   --atk:#ff7a6e; --atk-soft:#3a1d1b; --def:#6fd39a; --def-soft:#15301f; --warn:#f2b54a; --warn-soft:#3a2c12;
-  --code-bg:#1b2934; --rail:#111c24; color-scheme:dark}
+  --code-bg:#1b2934; --rail:#111c24; color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.65}
@@ -381,6 +382,7 @@ ol.sum-pts li::before{content:counter(sp);position:absolute;inset-inline-start:0
   <form class="ask-f" id="askForm"><textarea id="askIn" rows="1" placeholder="e.g. Why does the fragment offset count in 8-byte units?"></textarea><button type="submit" id="askSend">Ask</button></form>
 </aside>
 
+<script src="bidi.js"></script>
 <script src="anim-he.js"></script>
 <script src="anim.js"></script>
 <script src="anim-net.js"></script>
@@ -502,7 +504,7 @@ const Progress = (() => {
   const save = () => { try { localStorage.setItem(PKEY, JSON.stringify([...done])); } catch (e) { /* storage blocked: keep it for this visit only */ } };
   read();
   // another tab changed the progress: pick it up so both tabs agree
-  window.addEventListener('storage', e => { if (e.key === PKEY) { read(); paintRail(); donePaint(); } });
+  window.addEventListener('storage', e => { if (e.key === PKEY) { read(); paintRail(); donePaint(); if (!main.querySelector('.done-btn') && onHome()) { const y = window.scrollY; paintHome(); window.scrollTo(0, y); } } });
   return {
     has: id => done.has(id),
     set(id, on){ if (!getCh(id)) return; on ? done.add(id) : done.delete(id); save(); paintRail(); },
@@ -520,6 +522,24 @@ async function load(id){
   if (cache[id]) return cache[id];
   const c = getCh(id); const r = await fetch('ch/' + (HE ? 'he/' : '') + c.file); if (!r.ok) throw new Error('HTTP ' + r.status);
   cache[id] = await r.text(); return cache[id];
+}
+// ---------- reading position: Back, Forward and a refresh return to the place the reader left ----------
+// Saved in the history entry as the section at the top of the screen plus an offset, because sections off screen only have an estimated height.
+let place = null, nextPlace = history.state && history.state.place || null, placeT;
+const secsOf = () => [...main.querySelectorAll('section[id]')];
+function savePlace(){
+  clearTimeout(placeT); if (main.querySelector('.loading')) return;
+  const s = secsOf().filter(x => x.getBoundingClientRect().top <= 1).pop();
+  try { history.replaceState({ place: { y: window.scrollY, sec: s ? s.id : '', dy: s ? s.getBoundingClientRect().top : 0 } }, ''); } catch (e) { /* not allowed here: the page opens at the top */ }
+}
+window.addEventListener('scroll', () => { clearTimeout(placeT); placeT = setTimeout(savePlace, 200); }, { passive: true });
+document.addEventListener('click', savePlace, true); // a link clicked right after scrolling
+window.addEventListener('popstate', e => { clearTimeout(placeT); nextPlace = e.state && e.state.place || null; }); // a new address has no state, so it opens at the top
+function toPlace(){
+  const p = place, nav = navId; if (!p) return window.scrollTo(0, 0);
+  const go = () => { const s = p.sec && secsOf().find(x => x.id === p.sec); window.scrollTo(0, s ? window.scrollY + s.getBoundingClientRect().top - p.dy : p.y); };
+  go(); let n = 3; const again = () => { if (nav !== navId) return; go(); if (--n) requestAnimationFrame(again); }; // the animation player and the sections around get their real height a moment later
+  setTimeout(() => requestAnimationFrame(again));
 }
 function setOn(key){ rail.querySelectorAll('a').forEach(a => a.classList.toggle('on', a.dataset.ch === key)); }
 let navId = 0;
@@ -565,7 +585,9 @@ function homeHe(){
    + courseBlocks() + progFoot()
    + '<p class="disclaimer">כלי עזר עצמאי שנכתב ע"י סטודנט. זה לא חומר רשמי של הקורס, ואין לו קשר ל-HIT או לצוות הקורס ולא קיבל את אישורם. ההסברים הם סיכומים מקוריים של נושאי הקורס; הערות שמסומנות כתוספות חורגות מהשקפים. הכלים מתוארים ללמידה ולשימוש במעבדה מורשית בלבד.</p></div>';
 }
-function home(){ stopPlayer(); setOn('home'); HE ? homeHe() : homeEn(); wireReset(); window.scrollTo(0, 0); }
+const onHome = () => !location.hash.slice(1) || location.hash === '#home';
+function paintHome(){ HE ? homeHe() : homeEn(); wireReset(); }
+function home(){ stopPlayer(); setOn('home'); paintHome(); toPlace(); }
 // two-step reset instead of confirm(): no blocking dialog, and a stray tap can't wipe a semester of progress
 function wireReset(){
   Plan.home(main);
@@ -573,7 +595,7 @@ function wireReset(){
   let armed = false, t;
   b.onclick = () => {
     if (!armed) { armed = true; b.textContent = L.progSure; b.classList.add('armed'); t = setTimeout(() => { armed = false; b.textContent = L.progReset; b.classList.remove('armed'); }, 4000); return; }
-    clearTimeout(t); Progress.clear(); const y = window.scrollY; HE ? homeHe() : homeEn(); wireReset(); window.scrollTo(0, y);
+    clearTimeout(t); Progress.clear(); const y = window.scrollY; paintHome(); window.scrollTo(0, y);
   };
 }
 // a box that scrolls sideways must be reachable by keyboard; a box that fits stays out of the Tab order
@@ -596,7 +618,9 @@ async function chapter(id, sec){
   main.innerHTML = '<div class="wrap loading">' + L.loadingCh + id + '…</div>';
   let html; try { html = await load(id); } catch (e) { if (nav !== navId) return; main.innerHTML = '<div class="wrap loading">' + L.loadErr + esc(e.message) + L.loadErr2 + '</div>'; return; }
   if (nav !== navId) return; // the reader moved on while this chapter loaded
-  const w = document.createElement('div'); w.className = 'wrap'; w.innerHTML = html;
+  const w = document.createElement('div'); w.className = 'wrap'; w.innerHTML = HE ? ltr(html) : html;
+  // full addresses for the links inside the chapter, so that one opened in a new tab or copied leads to its section
+  w.querySelectorAll('a[href^="#"]').forEach(a => { const k = a.getAttribute('href').slice(1); if (k && w.querySelector('#' + CSS.escape(k))) a.setAttribute('href', '#ch-' + id + '--' + k); });
   main.innerHTML = ''; main.appendChild(w);
   const list = Anim.byChapter(id);
   if (list.length) { const top = $('.prereq', w) || $('header.top', w); const strip = vidStrip(list); top ? top.after(strip) : w.prepend(strip); }
@@ -607,8 +631,8 @@ async function chapter(id, sec){
   Exam.hook(w, id);
   w.querySelectorAll('script').forEach(old => { const s = document.createElement('script'); s.textContent = old.textContent; old.replaceWith(s); });
   scrollKeys(w);
-  if (sec) { const t = w.querySelector('#' + CSS.escape(sec)); if (t) { t.scrollIntoView(); return; } }
-  window.scrollTo(0, 0);
+  if (sec && !place) { const t = w.querySelector('#' + CSS.escape(sec)); if (t) { t.scrollIntoView(); return; } }
+  toPlace();
 }
 function videos(start){
   stopPlayer(); setOn('videos');
@@ -658,12 +682,13 @@ function tocOf(html){
   nav.replace(/<a href="#([\w-]+)">([^<]*)<\/a>/g, (_, k, t) => { m[k] = t; return ''; });
   return m;
 }
+const lt = t => HE ? ltr(t) : t; // formulas and units inside Hebrew text (bidi.js)
 function sumBody(id, toc, full){
   const s = sumOf(id), c = getCh(id);
-  const pts = s.pts.map(([t, sec]) => '<li>' + t + (toc[sec] ? '<a class="sum-go" href="#ch-' + id + '--' + sec + '">→ ' + toc[sec] + '</a>' : '') + '</li>').join('');
-  return '<div class="why"><span class="tag">' + L.sumBig + '</span><p class="sum-big">' + esc(s.big) + '</p></div>'
+  const pts = s.pts.map(([t, sec]) => '<li>' + lt(t) + (toc[sec] ? '<a class="sum-go" href="#ch-' + id + '--' + sec + '">→ ' + toc[sec] + '</a>' : '') + '</li>').join('');
+  return '<div class="why"><span class="tag">' + L.sumBig + '</span><p class="sum-big">' + lt(esc(s.big)) + '</p></div>'
    + '<h2 class="sum-h">' + L.sumPts + '</h2><ol class="sum-pts">' + pts + '</ol>'
-   + '<div class="def sum-keys"><span class="tag">' + L.sumKeys + '</span><ul>' + s.keys.map(k => '<li>' + k + '</li>').join('') + '</ul></div>';
+   + '<div class="def sum-keys"><span class="tag">' + L.sumKeys + '</span><ul>' + s.keys.map(k => '<li>' + lt(k) + '</li>').join('') + '</ul></div>';
 }
 async function summary(id){
   stopPlayer(); setOn('sum');
@@ -680,7 +705,7 @@ async function summary(id){
    + '<nav class="sum-pn">' + pn(pv, 'pv', '← ' + L.sumPrev).replace('← ', HE ? '→ ' : '← ') + pn(nx, 'nx', L.sumNext + (HE ? ' ←' : ' →')) + '</nav>';
   main.innerHTML = ''; main.appendChild(w);
   $('.sum-print', w).onclick = () => window.print();
-  window.scrollTo(0, 0);
+  toPlace();
 }
 async function summaries(course){
   stopPlayer(); setOn('sum');
@@ -705,6 +730,7 @@ async function summaries(course){
       w.appendChild(sec);
     });
   });
+  if (place) toPlace();
 }
 function exam(id){ stopPlayer(); setOn('exam'); const nav = navId; Exam.page(id, () => nav !== navId); }
 function notFound(){
@@ -713,7 +739,7 @@ function notFound(){
   window.scrollTo(0, 0);
 }
 function route(){
-  navId++;
+  navId++; place = nextPlace; nextPlace = null;
   const h = location.hash.slice(1);
   if (!h || h === 'home') return home();
   if (h === 'videos') return videos();
@@ -734,12 +760,19 @@ function route(){
 Exam.init({ main, getCh, cT });
 Plan.init({ COURSES, Progress, load, getCh, cT, lab, esc, main, setOn, stopPlayer, notFound });
 window.addEventListener('hashchange', route);
+// the tab title follows the page: every view puts its heading in <main>
+const SITE = 'Networks & Security Hub';
+function setTitle(){
+  const h1 = main.querySelector('h1'), t = h1 && h1.textContent.trim(), sum = /^#sum-[nt]?\d\d$/.test(location.hash) ? L.sumBtn + ': ' : '';
+  const was = document.title, now = !t || onHome() ? (HE ? 'רשתות תקשורת ואבטחת רשתות · HIT' : SITE + ' · HIT') : sum + t + ' · ' + SITE; if (now !== was) document.title = now;
+}
+new MutationObserver(setTitle).observe(main, { childList: true, subtree: true }); // subtree: the exam and account pages add their heading a moment later
 // in-chapter anchors (#why) → scroll inside current chapter, keep the route
 main.addEventListener('click', e => {
-  const a = e.target.closest('a[href^="#"]'); if (!a) return;
-  const h = a.getAttribute('href').slice(1);
+  const a = e.target.closest('a[href^="#"]'); if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // with a modifier key the browser opens a new tab or window
+  const h = a.getAttribute('href').slice(1), m = h.match(/^ch-([nt]?\d\d)--(.+)$/), k = m ? (m[1] === currentChapter() ? m[2] : '') : h; if (!k) return;
   // a section of the open chapter wins over a page with the same name (chapter 09 has a section called "quiz")
-  const t = main.querySelector('#' + CSS.escape(h)); if (t) { e.preventDefault(); t.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
+  const t = main.querySelector('#' + CSS.escape(k)); if (t) { e.preventDefault(); t.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
 });
 route();
 
@@ -768,13 +801,18 @@ const idxP = buildIndex();
 // so "אש" does not match inside "ראשון" and "ip" does not match inside "ship".
 const WCH = 'a-z0-9\u0590-\u05FF', reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // The Hebrew pages keep these terms in English, so a Hebrew query for them searches the English word.
-const HE_ALIAS = [[/זיהוי חדיר(?:ה|ות)/g, 'intrusion detection'], [/חומ(?:ת|ות) (?:ה)?אש/g, 'firewall'], [/מניעת שירות/g, 'dos'], [/(?:ה)?מלכוד(?:ת|ות) (?:ה)?דבש/g, 'honeypot'], [/(?:(?:ה)?פונקצי(?:ת|ית|ות) )?(?:ה)?גיבוב/g, 'hash'], [/(?:^|\s)(?:ה)?מתג(?:ים)?(?=\s|$)/g, ' switch'], [/(?:^|\s)(?:ה)?פרוקסי(?=\s|$)/g, ' proxy'], [/(?:^|\s)(?:ה)?עוגי(?:י)?(?:ה|ות)(?=\s|$)/g, ' cookie'], [/(?:^|\s)(?:ה)?שקע(?:ים)?(?=\s|$)/g, ' socket']];
+const HE_ALIAS = [[/זיהוי חדיר(?:ה|ות)/g, 'intrusion detection'], [/חומ(?:ת|ות) (?:ה)?אש/g, 'firewall'], [/(?:(?:ה)?(?:תקיפ|התקפ|מתקפ)(?:ת|ות) )?(?:ה)?מניעת (?:ה)?שירות/g, 'dos'], [/(?:ה)?מלכוד(?:ת|ות) (?:ה)?דבש/g, 'honeypot'], [/(?:(?:ה)?פונקצי(?:ת|ית|ות) )?(?:ה)?גיבוב/g, 'hash'], [/(?:^|\s)(?:ה)?מתג(?:ים)?(?=\s|$)/g, ' switch'], [/(?:^|\s)(?:ה)?פרוקסי(?=\s|$)/g, ' proxy'], [/(?:^|\s)(?:ה)?עוגי(?:י)?(?:ה|ות)(?=\s|$)/g, ' cookie'], [/(?:^|\s)(?:ה)?שקע(?:ים)?(?=\s|$)/g, ' socket'],
+  [/(?:^|\s)(?:ה)?(?:דיוג|פישינג)(?=\s|$)/g, ' phishing'], [/(?:^|\s)(?:ה)?יירוט(?=\s|$)/g, ' interception'], [/(?:^|\s)(?:ה)?מסגר(?:ת|ות)(?=\s|$)/g, ' frame'], [/(?:^|\s)(?:ה)?הרעל(?:ה|ת|ות)(?=\s|$)/g, ' poison'],
+  // other forms and spellings of words that the pages do have in Hebrew: search the part they share
+  [/(?:^|\s)(?:ה)?אנומליה(?=\s|$)/g, ' אנומלי'], [/(?:^|\s)(?:ה)?השהי(?:י)?(?:ה|ת|ות)(?=\s|$)/g, ' השהי'], [/אזעק(?:ת|ות) (?:ה)?שווא/g, 'התראות שווא'], [/(?:^|\s)(?:ה)?(?:התקפ|מתקפ)(?:ה|ת|ות)(?=\s|$)/g, ' תקיפ']];
 function terms(q){
   HE_ALIAS.forEach(([re, en]) => { q = q.replace(re, en); });
   return q.toLowerCase().split(/[^a-z0-9֐-׿.\/-]+/).filter(t => t.length > 1).map(t => {
     const v = [t];
     if (/^[\u0590-\u05FF]+$/.test(t)) { let w = t; while (w.length > 3 && 'בהלמושכ'.includes(w[0]) && v.length < 3) { w = w.slice(1); v.push(w); } }
-    return v.map(x => ({ x, re: new RegExp((x.length <= 2 ? '(?<![' + WCH + '])' : '') + reEsc(x), 'gi') }));
+    // "syn-ack" also finds SYN/ACK, and "bcp38" also finds "BCP 38". A 3-letter English term counts less inside a longer word ("osi" in OSINT)
+    return v.map(x => { const src = reEsc(x).replace(/(?<=[a-z0-9])[-\/](?=[a-z0-9])/g, '[-\\/ ]?').replace(/(?<=[a-z]{3})(?=\d)/g, '[- ]?'), head = x.length <= 2 ? '(?<![' + WCH + '])' : '';
+      return { x, re: new RegExp(head + src, 'gi'), whole: /^[a-z]{3}$/.test(x) ? new RegExp('(?<![a-z0-9])' + src + 's?(?![a-z0-9])', 'gi') : null }; });
   });
 }
 function hits(re, s){ re.lastIndex = 0; let c = 0; while (c < 20 && re.exec(s)) c++; return c; }
@@ -785,7 +823,7 @@ function search(q, n){
     let sc = 0, hit = 0;
     ts.forEach(vs => {
       let best = 0;
-      vs.forEach(({ re }, k) => { const inT = hits(re, it.lt) > 0, c = hits(re, it.lx); const v = ((inT ? 8 : 0) + Math.min(c, 8)) * (k ? 0.85 : 1); if (v > best) best = v; });
+      vs.forEach(({ re, whole }, k) => { const inT = hits(re, it.lt) > 0, c = hits(re, it.lx), part = whole && !hits(whole, it.lx); const v = ((inT ? 8 : 0) + Math.min(c, 8)) * (part ? 0.4 : 1) * (k ? 0.85 : 1); if (v > best) best = v; });
       if (best) hit++; sc += best;
     });
     if (!hit) return;
